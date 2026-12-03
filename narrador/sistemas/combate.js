@@ -2,7 +2,7 @@
 // textos en t42 (los arma narrador/combate/index.js a partir de `sub.eventos`). Neutral: la probabilidad depende solo
 // de la intención del rival, la opción elegida, los rasgos, el número, las armas, los estados y la práctica; nunca del
 // historial de resultados del jugador. RNG derivado «combate» (determinista con semilla).
-import cfg from '../../data/config/combate.json' with { type: 'json' };
+import cfg from '../../data/config/combate.json.js';
 import { registrarSistema } from './index.js';
 import { derivar } from '../azar.js';
 import { normalizar } from '../comprension.js';

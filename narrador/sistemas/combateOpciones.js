@@ -1,8 +1,8 @@
 // Y3 (fase 9): generador de opciones del combate (botones vivos). 4–6 por ronda, nunca el mismo conjunto ni la misma
 // frase dos rondas seguidas; al menos una A/B y una C/D para la intención actual (no se marcan). Fuentes: intención,
 // entorno (focos de la escena), inventario (arma, comida, objeto), estado del rival, distancia y testigos.
-import cfg from '../../data/config/combate.json' with { type: 'json' };
-import t42 from '../../data/contenido/ampliado/t42-combate.json' with { type: 'json' };
+import cfg from '../../data/config/combate.json.js';
+import t42 from '../../data/contenido/ampliado/t42-combate.json.js';
 
 const FEMENINOS = /^(banda|jauria|jauría|manada|vibora|víbora)\b/;
 export const conArticulo = (nombre) => `${FEMENINOS.test(nombre) ? 'la' : 'el'} ${nombre}`;
@@ -43,20 +43,29 @@ export function tiposPosibles(sub) {
   if (!animal && sub.estadoJugador >= 2) set.add('rendirse');
   if (animal) { set.add('intimidar_animal'); if (sub.comida) set.add('lanzar_comida'); }
   const v = valoresDe(sub);
+  const cat = categoriaDe(sub);
   return [...set].filter((t) => {
     if (animal ? NUNCA_ANIMAL.has(t) : SOLO_ANIMAL.has(t)) return false;
     if (t === 'gritar' && !(sub.testigos || sub.ciudadDia)) return false;
     if (t === 'entorno' && !v.foco) return false;
     if (t === 'lanzar_comida' && !sub.comida) return false;
     if (t === 'rematar' && sub.estadoRival < 3) return false;
-    if ((t === 'ofrecer' || t === 'entregar') && !v.objeto && !textosDe(t, v).length) return false;
-    return textosDe(t, v).length > 0;
+    if ((t === 'ofrecer' || t === 'entregar') && !v.objeto && !textosDe(t, v, cat).length) return false;
+    return textosDe(t, v, cat).length > 0;
   });
 }
 
-/** Variantes de un tipo con todos sus placeholders resolubles. */
-export function textosDe(tipo, v) {
-  return (t42.opciones[tipo] ?? []).filter((x) => [...x.matchAll(/\{(\w+)\}/g)].every((m) => v[m[1]] !== null && v[m[1]] !== undefined)).map((x) => rellenar(x, v));
+/** C7: persona (humano, uno solo), animal (uno solo) o grupo (varios, banda, jauría, manada). */
+export function categoriaDe(sub) {
+  if ((sub.numero ?? 1) > 1 || /^(banda|jauria|jauría|manada|pandilla)\b/.test(sub.rival?.nombre ?? '')) return 'grupo';
+  return sub.rival?.clase === 'animal' ? 'animal' : 'persona';
+}
+
+/** Variantes de un tipo con todos sus placeholders resolubles y aptas para el rival (`condiciones` de t42: «tipo.índice» → categoría). */
+export function textosDe(tipo, v, categoria = 'persona') {
+  return (t42.opciones[tipo] ?? [])
+    .filter((x, i) => (t42.condiciones?.[`${tipo}.${i}`] ?? categoria) === categoria)
+    .filter((x) => [...x.matchAll(/\{(\w+)\}/g)].every((m) => v[m[1]] !== null && v[m[1]] !== undefined)).map((x) => rellenar(x, v));
 }
 
 const barajar = (l, rng) => { const a = [...l]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -80,10 +89,11 @@ export function generarOpciones(sub, rng) {
     else elegidos.pop();
   }
   const v = valoresDe(sub);
+  const cat = categoriaDe(sub);
   const usados = new Set((sub.opciones ?? []).map((o) => o.texto));
   const out = [];
   for (const t of elegidos) {
-    const libres = textosDe(t, v).filter((x) => !usados.has(x) && !out.some((o) => o.texto === x));
+    const libres = textosDe(t, v, cat).filter((x) => !usados.has(x) && !out.some((o) => o.texto === x));
     if (!libres.length) continue;
     out.push({ texto: libres[Math.floor(rng() * libres.length)], tipo: t, datos: { intencion: sub.intencion } });
   }
