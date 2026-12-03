@@ -29,7 +29,10 @@
 - Sigue sin verificar: WebGPU y la descarga real del modelo en un celular.
 
 **Contenido ampliado (criterio de carga)**
-- Beta: en el navegador cargan las tandas `a_aprobar` (31 archivos); el canon propuesto `a_aprobar_canon` (`calendario`, `t16`, `t21`, `t22`, `t27`, `valores`) no carga hasta que se apruebe. El criterio vive en `OPCIONES_AMPLIADO_PRODUCCION` (`narrador/contenidoAmpliado.js`) y `tools/verificar.mjs` comprueba que Node y el navegador cargan lo mismo.
+- Beta: en el navegador cargan las tandas `a_aprobar` (38 archivos, recontados con el manifest tras sumar `t49` y `t50`); el canon propuesto `a_aprobar_canon` (`calendario`, `t16`, `t21`, `t22`, `t27`, `valores`) no carga hasta que se apruebe. El criterio vive en `OPCIONES_AMPLIADO_PRODUCCION` (`narrador/contenidoAmpliado.js`) y `tools/verificar.mjs` comprueba que Node y el navegador cargan lo mismo.
+- Módulos de narración agregados por el runbook (`runbook-narracion/`): `ancla.js` (lugar, hora y clima), `presentacion.js` (primera mención del NPC), `cuerpo.js` (dolor y latidos), `ritmo.js` (unión de oraciones cortas) e `iaLocal/estilo.js` (IA local como estilista, con reglas de lo que puede tocar y fallo sin costo) y `cielo.js` (D1/D2: un solo criterio para que el cielo respete el clima y la hora; lo usan `ancla.js`, `historial.js`, `ampliado.js` y `sugerencias.js`). Contenido nuevo: `t43-anclas`, `t44-presentacion`, `t45-cuerpo`, `t48-cielo`, `t49-despertar` y `t50-ayuda`.
+- Decisión de D3 (estilista): obliga a conservar solo el alias de focos de clase animal y objeto y el nombre de los NPC presentes; polvo, luz, ruido, lugares y gente anónima quedan libres. Objetos prohibidos: armas más herramientas (antorcha, cuerda, ganzúa, martillo, linterna, brújula, pala, cayado). D4: tres fallos seguidos la pausan 5 minutos y una llamada de prueba decide si vuelve; `registros.estilista()` en el puente muestra intentos, usados y descartes por motivo.
+- Pruebas de la narración: `node runbook-narracion/verificar-narracion.mjs todo` (fases P1–P5, C1–C7, D1–D7, E1–E8 y F1–F9) y `node tools/probar-narracion.mjs` (20 partidas × 80 turnos; corre en el workflow antes de ESLint).
 - Excepción conocida: `valores.json` (canon) lo importan en forma estática `economia/` y `combate/`, así que se usa igual. Aprobarlo o moverlo a la carga por estado queda pendiente.
 - `casos` (`narrador/casos/`, `data/contenido/casos.json`) no está conectado: nadie pasa `opciones.casos` a `narrar`. Se deja como está hasta decidir cuándo se activan los casos.
 
@@ -44,5 +47,71 @@
 2. Los rasgos del personaje se guardan pero no afectan al narrador.
 3. Los lugares ahora son los del narrador (Mercado Circular, Archivo Real, etc.).
 
-**Verificado**: `node tools/verificar.mjs` (archivos, 85 módulos / 242 imports, humo Node); Chromium (Playwright, 412×915 táctil, 32 pruebas): nueva partida, texto libre, botones, Acciones (24), Mochila, Diario, Ajustes, viaje, guardar/continuar, partida vieja ignorada, combate, muerte, atrás cierra modales, offline sin Groq ni IA local, motivos de no compatibilidad (sin WebGPU, WebView, iOS), flujo real de SW nuevo → toast → recarga; ESLint `no-undef` sin errores.
-**Sin verificar**: instalación real de la IA local (WebGPU, WebLLM, descarga del modelo); Groq con clave real; Android real (instalar PWA, atrás físico, pantalla completa); GitHub Pages/Actions; Safari/Firefox. Requiere Chrome ≥123 (imports JSON).
+**Verificado**: `node tools/verificar.mjs` (archivos, módulos `.json.js` al día, imports, humo Node, compatibilidad con el navegador mínimo); histórico: en una etapa anterior se probó a mano en Chromium (Playwright, 412×915 táctil; esas pruebas no están en el repo ni se repiten en el CI, ver G9): nueva partida, texto libre, botones, Acciones (24), Mochila, Diario, Ajustes, viaje, guardar/continuar, partida vieja ignorada, combate, muerte, atrás cierra modales, offline sin Groq ni IA local, motivos de no compatibilidad (sin WebGPU, WebView, iOS), flujo real de SW nuevo → toast → recarga; ESLint `no-undef` sin errores.
+**Sin verificar**: instalación real de la IA local (WebGPU, WebLLM, descarga del modelo); Groq con clave real; Android real (instalar PWA, atrás físico, pantalla completa); GitHub Pages/Actions; Safari/Firefox. Navegador mínimo: ver más abajo.
+
+**Pruebas en el workflow**: `verificar-narracion.mjs` corre en CI antes de `probar-narracion.mjs`, en cinco pasos para que ninguno pase de ~80 s (`todo` tarda unos 150 s): `P1…C7 D3…E8` ~52 s, `D1 D2` ~71 s (12 000 turnos cada una), `F1…F9` ~73 s, `G1…G4` ~65 s y `G5…G10` ~51 s (medido el 29/11/2026; ningún paso debe pasar de ~80 s). Las fases nuevas se agregan al último paso; si ese pasa de ~80 s, abrir uno más. Una fase sola (por ejemplo `F6`) también corre D1 y D2 al final, por eso tarda más que dentro de la lista.
+
+**Navegador mínimo**: Chrome/Edge 98+, Safari/iOS 15.4+, Firefox 94+ (fuente única: `tools/navegador-minimo.json`, que verifica el auditor `tools/compat-navegador.mjs`; por `structuredClone`, `Object.hasOwn` y `.at()`). Desde G3 la paleta tiene colores de respaldo en hexadecimal; el aspecto visual en Chrome 98–110 y Firefox 94–112 sigue sin probarse en un navegador real. Desde F3 los datos JSON se importan como módulos `.json.js` generados (`node tools/generar-modulos-json.mjs`; `tools/verificar.mjs` falla si alguno está desactualizado), sin `import … with { type: 'json' }`, que exigía Chrome 123 / iOS 17.2 / Firefox 138. Sin polyfills: iOS menor a 15.4 sigue sin arrancar. Pendiente (manual): abrir la página en un iPhone con iOS 15.4–17.1 y en un Android con Chrome menor a 123 (98+); anotar el resultado acá.
+
+**Versiones**: `v0.5.0` (`APP_VERSION` en `index.html`, se ve en la portada) es la versión de la app; el número de `narrador/version.js` (hoy 0.0.163, se ve en la página de prueba del narrador) es la versión del narrador y sube 0.0.1 con cada cambio en `narrador/` o `js/`. Son independientes: ninguna se deduce de la otra.
+
+**Resultado de las pruebas manuales**: todavía ninguna (no hay equipo ni navegador real en el entorno de trabajo).
+
+**No probado (lo responde una persona)**:
+- Navegador real en iPhone (iOS 15.4 en adelante; con iOS más viejo debe aparecer el cartel de «iOS 15.4») y en Android (Chrome 98 en adelante): que arranque (F1, F3).
+- Chrome real: que el día del encabezado suba después de un viaje largo (F7).
+- WebGPU con un modelo real de IA local.
+- Groq con una clave real.
+- Primera ejecución del workflow en GitHub (acciones nuevas de F8).
+
+Todo lo demás corre en Node con motores falsos (`verificar-narracion.mjs`, `probar-narracion.mjs`).
+
+**Acciones del workflow** (`.github/workflows/static.yml`; versiones vigentes según las páginas de releases de cada acción al 28/11/2026, F8):
+- `actions/checkout@v7` (7.0.1)
+- `actions/setup-node@v7` (7.1.0), con `node-version: 22`
+- `actions/configure-pages@v6` (6.0.0)
+- `actions/upload-pages-artifact@v5` (5.0.0; usa `upload-artifact` v7 y exige `deploy-pages` v4 o más nuevo)
+- `actions/deploy-pages@v5` (5.0.1)
+- `actions/upload-artifact@v7` (la mayor que usa `upload-pages-artifact` v5; la usa el trabajo `navegador` de G9 para subir las capturas; versión exacta sin verificar: primera ejecución pendiente en GitHub)
+
+`upload-pages-artifact` deja afuera los archivos ocultos desde la v4: `_site` solo tiene `.nojekyll`, que con publicación por Actions no hace falta (no hay Jekyll). `checkout@v7` bloquea el checkout de forks en `pull_request_target`/`workflow_run`; el workflow solo corre en `push` y `workflow_dispatch`. **Verificar la primera ejecución en GitHub** (no se pudo probar acá). Si el deploy falla con «No artifacts named github-pages were found», volver a correr el trabajo (problema conocido de `deploy-pages` en noviembre de 2026; no se cambió nada por eso).
+
+## Herramientas de desarrollo (G1)
+- El juego no usa npm. `package.json` y `package-lock.json` solo fijan las herramientas de verificación; todas las versiones son exactas.
+- Instalar: `npm ci --no-audit --no-fund` (el workflow hace lo mismo antes de verificar). `node_modules/` está en `.gitignore` y no se publica (`tools/construir.mjs` solo copia su lista `INCLUIR`).
+- ESLint 9.39.5 es la última 9.x y está en mantenimiento (la vigente es 10.16.0, 28/11/2026): migrar es otro plan; por eso las versiones no se suben en este paso.
+
+## Saltos de línea (G5)
+- `.gitattributes` fuerza LF en todo el repo (`* text=auto eol=lf`; `*.png` y `*.woff2` binarios): en Windows, `autocrlf` dejaba los `.json.js` en CRLF y `generar-modulos-json.mjs --verificar` daba una falsa alarma de «desactualizado» en la PC del autor (en GitHub no). Además `--verificar` ignora `\r\n`; la escritura sigue generando `\n`.
+- La prueba `G5` corre las herramientas en una copia del repo con todos los textos en CRLF.
+
+## Almacenamiento del navegador (G7)
+- Todo acceso a `localStorage` pasa por `almacenLeer`, `almacenEscribir` y `almacenBorrar` (bloque `// <almacen>` al inicio del script de `index.html`); nunca lanzan, así que con las cookies bloqueadas el juego sigue (sin guardar). `tools/regla-almacen.mjs`, que corre `tools/verificar.mjs`, prohíbe `localStorage.` fuera de ese bloque y en `js/`.
+
+## Problemas conocidos y qué los vigila (H11)
+Método, no cifras: cada problema de la auditoría del 29/11/2026 tiene una prueba que falla si vuelve a aparecer.
+
+| Problema | Qué lo vigila |
+|---|---|
+| Nombrar `localStorage` lanza `SecurityError` con los datos del sitio bloqueados | Regla de ESLint (`tools/almacen-reglas.mjs`), `tools/regla-almacen.mjs` y `tools/entorno-hostil.mjs` (el puente real con fallas del navegador; paso 8 de `tools/verificar.mjs`) |
+| Modelo de Groq dado de baja; la prueba de clave usaba otro pedido que la narración | `narrador/ia.js` es el único lugar con modelos (H2 busca cadenas); modelo de reserva; `tools/vigilar-groq.mjs` + `vigilancia.yml` (semanal, aparte del despliegue) |
+| Reintentos sin fin cuando Groq no responde | `narrador/cortacircuito.js` y `tools/simular-groq.mjs` (el puente real con http y reloj falsos) |
+| Partida perdida si el navegador borra los datos | `js/partida-archivo.js` (exportar/importar) y el escenario de exportar/importar del entorno hostil |
+| Texto pegado con caracteres invisibles | `narrador/entrada.js` y la medición de variantes de escritura |
+| Lectores de pantalla y mensajes en «usted» | Prueba H7 (atributos del chat, botones con nombre, formas de «usted») |
+| Frases de relleno que se repiten | `tools/variedad.mjs` + `runbook-narracion/variedad-baseline.json` (escalera: nunca sube) |
+| Muerte con órdenes pacíficas | `tools/mortalidad.mjs` (solo se mide; las decisiones están en `AAPROBAR.md`) |
+| Fallas que solo se ven en un navegador real | `tools/probar-navegador.mjs` y el trabajo `navegador` del CI (no bloquea la publicación; primera ejecución pendiente en GitHub) |
+
+## Qué no se probó (G10; lo responde una persona)
+- Navegador real en iPhone y Android (arranque, guardar y continuar, cartel de navegador viejo).
+- Aspecto de la paleta en Chrome 98–110 y Firefox 94–112 (G3: hay colores de respaldo en hexadecimal, pero no se vieron en un navegador real).
+- WebGPU con un modelo real (IA local) y Groq con una clave real.
+- Primera ejecución del workflow en GitHub (incluido `npm ci`).
+- Primera ejecución en GitHub de `vigilancia.yml` y del trabajo `navegador` (Chromium, Firefox y WebKit reales): en el entorno de trabajo no se pudieron descargar navegadores.
+- Groq real (modelo dado de baja, modelo de reserva, 429, prueba de clave), la descarga del archivo de partida en Safari/iOS y Chrome Android, y el selector de archivos al importar.
+- G9 (pruebas con navegador real en el CI): `G9: sí` (02/12/2026). `tools/probar-navegador.mjs` (Chromium, Firefox y WebKit a 412×915 táctil) y el trabajo `navegador` de `static.yml` existen; **primera ejecución pendiente en GitHub**: en el entorno de trabajo no se pudieron descargar los navegadores, así que el script solo pasó `node --check`, ESLint y una prueba del servidor con subruta. No bloquea la publicación. Pruebas manuales hechas: ninguna en esta etapa.
+
+## Próximo plan
+- `runbook-narracion/runbook-correcciones-6.md` (H1–H11) está hecho (H8, «no por ahora», quedó omitido). Datos y pruebas de concepto en `runbook-narracion/referencia-H/`. Lo que falta decidir está en `runbook-narracion/AAPROBAR.md`: opciones de mortalidad (H10), pasar a código las variantes de `TEXTO_DUDA` y la compra de pan (H9), el paso 2 de H9 (el motor no repite las últimas variantes), guardar la clave aunque no se pueda comprobar (H2) y los textos en voseo (H5, H7).

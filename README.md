@@ -14,4 +14,5 @@ Prioridad en cada turno: **código → Groq → IA local → plantilla**.
 - El juego arranca sin ninguna clave.
 
 `js/puente-narrador.js` conecta el juego (`index.html`) con el narrador y expone `window.Narrador`.
+Navegador mínimo: Chrome/Edge 98+, Safari/iOS 15.4+, Firefox 94+ (fuente única: `tools/navegador-minimo.json`).
 Más detalles en `LEEME-INTEGRACION.md`; pasos para publicar en `TUTORIAL.md`.

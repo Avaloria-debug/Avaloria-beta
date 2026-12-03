@@ -54,4 +54,4 @@ Menú de guardado (ícono de disquete) → **Cambiar API key**, o **Ajustes → 
 - **"El juego no puede abrirse como archivo"**: los módulos no cargan con doble clic (`file://`). Usá la dirección https o, en PC, `python3 -m http.server` dentro de la carpeta y abrí `http://localhost:8000`.
 - **El workflow falla en "Verificar el repo" o "ESLint"**: no se publica. Corré `node tools/verificar.mjs` en tu PC (hace falta Node 22) y mirá la línea que dice `MAL`.
 - **Actions no corre / no hay sitio**: Settings → Pages → Source tiene que decir **GitHub Actions**; en la pestaña **Actions** habilitá los workflows si GitHub lo pide; confirmá que `.github/workflows/static.yml` llegó al repo y que el push fue a `main`.
-- **Chrome viejo**: hace falta Chrome 123 o más nuevo.
+- **Navegador viejo**: hace falta Chrome o Edge 98, Safari/iOS 15.4 o Firefox 94, o más nuevos. En iPhone y iPad cambiar de navegador no ayuda: todos usan el motor de Safari, así que hay que actualizar iOS.
