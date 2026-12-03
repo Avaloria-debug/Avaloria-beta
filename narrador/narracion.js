@@ -1,7 +1,7 @@
 // Narración por plantillas. Módulo puro: todo el texto sale de `plantillas` del contenido.
 // No escribe texto propio: solo elige una plantilla, completa sus placeholders y une frases con un espacio.
 // La ventana de aperturas entra y sale como dato; este módulo no la guarda.
-import { sinRepetir } from './historial.js';
+import { sinRepetir, soloCieloOk } from './historial.js';
 import { resolverPlantillas } from './contenido.js';
 import { destinosDeViaje } from './comprension.js';
 import { BLOQUE_REFORMULACION, MOTIVOS, REPETIR_SEGUNDA, YA_EN_DESTINO } from './motivos.js';
@@ -80,11 +80,12 @@ export function elegirPlantilla(plantillas, valores, { rng, aperturas = [], hech
     return elegida ? { texto: elegida.texto, apertura: elegida.apertura } : null;
   }
   const ventana = (aperturas ?? []).slice(-VENTANA_APERTURAS);
-  const candidatas = [];
+  let candidatas = [];
   for (const plantilla of Array.isArray(plantillas) ? plantillas : []) {
     const texto = completar(plantilla, valores);
     if (texto) candidatas.push({ texto, apertura: aperturaDe(texto) });
   }
+  candidatas = soloCieloOk(candidatas, (c) => c.texto);
   if (candidatas.length === 0) return null;
   const libres = candidatas.filter((c) => !ventana.includes(c.apertura));
   const pool = sinRepetir(libres, (c) => c.texto);

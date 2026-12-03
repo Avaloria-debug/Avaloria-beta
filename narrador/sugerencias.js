@@ -4,6 +4,7 @@ import { datosFocos, vigentes } from './focos.js';
 import { npcsPresentes } from './turno.js';
 import { normalizar } from './comprension.js';
 import { coherente, hechosCoherencia } from './coherencia.js';
+import { cieloOk } from './cielo.js';
 
 // A APROBAR (prov): frase de sugerencia y rótulos de verbos.
 export const TEXTOS_SUGERENCIA = Object.freeze({ prov: true, una: 'Podrías {a}.', dos: 'Podrías {a} o {b}.', tres: 'Podrías {a}, {b} o {c}.' });
@@ -41,7 +42,7 @@ export function opcionesDeTurno(estado, { amp, contenido }) {
       // B (conocimiento): un foco generado cuyo nombre no salió en el texto no se ofrece por nombre.
       if (f.gen && f.nombrado === false) continue;
       // B (coherencia): un foco de clima que ya no corresponde (paró la lluvia, interior) no se sugiere.
-      if ((f.gen ? f.alias : F.defs[f.id]?.alias ?? []).slice(0, 1).some((a) => !coherente(a, coh))) continue;
+      if ((f.gen ? f.alias : F.defs[f.id]?.alias ?? []).slice(0, 1).some((a) => !coherente(a, coh) || !cieloOk(a, coh))) continue;
       const def = f.gen ? null : F.defs[f.id];
       const nombre = (f.gen ? f.alias?.[0] : (typeof f.rotulo === 'string' && def?.alias?.includes(f.rotulo) ? f.rotulo : def?.alias?.[0])) ?? null;
       if (!nombre) continue;

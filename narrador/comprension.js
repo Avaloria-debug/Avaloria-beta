@@ -685,11 +685,17 @@ export function esSoloDeLista(texto, lista) {
   return cubre[ws.length];
 }
 
+// F5: sin tilde, «como estoy» es una pregunta y no el verbo comer. «Como» + estoy/estás/está/me siento/me llamo/es/llego/
+// salgo/funciona se trata como «cómo». «esta» y «estas» sin tilde solo valen al final («como esta manzana» sigue siendo comer).
+const COMO_PREGUNTA = /(?:^|[^\p{L}\p{N}])como\s+(?:estoy|estás|está|me\s+siento|me\s+llamo|es|llego|salgo|funciona)(?![\p{L}\p{N}])|(?:^|[^\p{L}\p{N}])como\s+estas?[\s.!]*$/u;
+
 /** ¿La frase es una pregunta? Trae un signo de pregunta o una palabra interrogativa. */
 export function esPregunta(texto) {
   if (typeof texto !== 'string') return false;
   if (/[?¿]/.test(texto)) return true;
-  return texto.normalize('NFC').toLowerCase().split(/[^\p{L}\p{N}]+/u).some((p) => PALABRAS_PREGUNTA.includes(p));
+  const t = texto.normalize('NFC').toLowerCase();
+  if (COMO_PREGUNTA.test(t)) return true;
+  return t.split(/[^\p{L}\p{N}]+/u).some((p) => PALABRAS_PREGUNTA.includes(p));
 }
 
 /**

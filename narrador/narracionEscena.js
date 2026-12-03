@@ -14,11 +14,11 @@ const porFranja = (o, franja) => (Array.isArray(o) ? lineasDe(o) : lineasDe(o?.[
 /**
  * @param {{ amp: object, contenido: object, antes: object, despues: object, ext: object, turno: object,
  *   densidad?: string, rng: () => number, hayEvento?: boolean, presentes?: string[] }} p
- * @returns {{ previas: string[], posteriores: string[], ext: object, llegada: boolean }}
+ * @returns {{ previas: string[], posteriores: string[], gente: string[], ext: object, llegada: boolean }} (posteriores = lugar; gente = actividad de NPC)
  */
 export function narracionDeEscena({ amp, contenido, antes, despues, ext, turno, densidad = 'normal', rng, hayEvento = false, presentes = [] }) {
   const N = amp?.narracion;
-  const out = { previas: [], posteriores: [], ext, llegada: false };
+  const out = { previas: [], posteriores: [], gente: [], ext, llegada: false };
   if (!N) return out;
   const d = DENSIDADES.includes(densidad) ? densidad : 'normal';
   const esc = despues.jugador.escenaId;
@@ -49,8 +49,11 @@ export function narracionDeEscena({ amp, contenido, antes, despues, ext, turno, 
       out.posteriores.push(...usadas);
       if (d !== 'breve' && presentes.length) {
         const npc = presentes[Math.min(presentes.length - 1, Math.floor(rng() * presentes.length))];
-        const act = pick(porFranja(N.actividad?.[npc], franja));
-        if (act) out.posteriores.push(act);
+        // C3: si el texto del lugar ya nombra al NPC, su línea de actividad se saltea en este turno.
+        const corto = (contenido.npcs ?? []).find((y) => y.id === npc)?.nombre.split(' ')[0] ?? '';
+        const nombrado = Boolean(corto) && out.posteriores.some((t) => new RegExp(`(^|[^\\p{L}])${corto}(?![\\p{L}])`, 'u').test(t));
+        const act = nombrado ? null : pick(porFranja(N.actividad?.[npc], franja));
+        if (act) out.gente.push(act);
       }
     } else {
       const reg = pick(porFranja(datos.regreso, franja));
@@ -61,10 +64,12 @@ export function narracionDeEscena({ amp, contenido, antes, despues, ext, turno, 
     // Ambiente: cada 2–3 turnos sin evento.
     if (!Number.isInteger(e.proximoAmbiente)) e.proximoAmbiente = (e.turno ?? 0) + 2 + Math.floor(rng() * 2);
     if ((e.turno ?? 0) >= e.proximoAmbiente) {
-      const actividad = presentes.flatMap((n) => porFranja(N.actividad?.[n], franja));
+      const actividad = presentes.flatMap((n) => porFranja(N.actividad?.[n], franja).map((t) => ({ t, n })));
       const pool = [...porFranja(datos.ambiente, franja), ...lineasDe(amp.ambiente?.[esc]), ...(d === 'rica' || rng() < 0.4 ? actividad : [])];
-      const l = pick(pool);
-      if (l) { out.posteriores.push(l); e.ultimoAmbiente = e.turno; }
+      let l = pick(pool);
+      const esActividad = Boolean(l && typeof l === 'object');
+      if (l && typeof l === 'object') l = l.t;
+      if (l) { (esActividad ? out.gente : out.posteriores).push(l); e.ultimoAmbiente = e.turno; }
       e.proximoAmbiente = (e.turno ?? 0) + 2 + Math.floor(rng() * 2);
     }
   } else if (hayEvento) {

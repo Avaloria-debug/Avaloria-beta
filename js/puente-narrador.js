@@ -6,6 +6,7 @@ import { textoDeProblemasDeDiccionarios } from '../narrador/diccionarios.js';
 import { cargarAmpliadoPagina } from '../narrador/prueba/ampliado.js';
 import { ExportacionArchivo } from '../narrador/registro/exportacionArchivo.js';
 import { crearIaLocal } from '../narrador/iaLocal/motor.js';
+import { estadisticasEstilo, reiniciarEstilista } from '../narrador/iaLocal/estilo.js';
 import { detectar, nivelDeIa } from '../narrador/iaLocal/capacidad.js';
 import { botonesDeTurno, enCombate } from '../narrador/prueba/filaOpciones.js';
 import { opcionesDeEscena, entradaDeBoton } from '../narrador/prueba/panel.js';
@@ -13,9 +14,14 @@ import { esNoEntendida, guardarNoEntendida, leerNoEntendidas, exportarNoEntendid
 import { estadoDeBoton, textoDeAviso, textoDeProgreso, CLAVE_FLAG, leerFlag } from '../narrador/prueba/iaLocalPagina.js';
 import { textoDiario, diarioGuardado } from '../narrador/diario.js';
 import { estacionDe } from '../narrador/calendario.js';
+import { textoReloj } from '../narrador/reloj.js';
 import { totalBronce, formatoMonto } from '../narrador/economia/monedas.js';
 import { crearRng } from '../narrador/azar.js';
 import { VERSION } from '../narrador/version.js';
+import { probarClaveGroq } from '../narrador/ia.js';
+import { crearCortacircuito, protegerGroq } from '../narrador/cortacircuito.js';
+import { armarArchivo, leerArchivo, nombreDeArchivo } from './partida-archivo.js';
+import { almacenSeguro } from '../narrador/almacen.js';
 
 if (problemasDiccionarios.length > 0) throw new Error(textoDeProblemasDeDiccionarios(problemasDiccionarios));
 
@@ -26,8 +32,11 @@ export const CLAVES = Object.freeze({ groq: 'avaloriaGroqApiKey', densidad: 'ava
 const DENSIDADES = ['breve', 'normal', 'rica'];
 const lista = (v) => (Array.isArray(v) ? v : []);
 const porId = (l, id) => lista(l).find((x) => x.id === id);
-const leerLS = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
-const escribirLS = (k, v) => { try { localStorage.setItem(k, v); } catch { /* sin almacenamiento */ } };
+// Todo acceso al almacenamiento pasa por narrador/almacen.js (nombrar localStorage puede lanzar SecurityError: G7, H1).
+const ls = almacenSeguro('localStorage');
+const ss = almacenSeguro('sessionStorage');
+const leerLS = (k) => ls.getItem(k);
+const escribirLS = (k, v) => { ls.setItem(k, v); };
 
 // Registros de turnos (solo memoria, exportables) y frases no entendidas (localStorage del navegador).
 const registros = new ExportacionArchivo();
@@ -40,10 +49,17 @@ export function guardarDensidad(d) { if (DENSIDADES.includes(d)) escribirLS(CLAV
 
 // ---- Partida ----
 export function nueva(nombre = '') {
+  reiniciarEstilista(); // D4: partida nueva, estilista con la cuenta de fallos en cero
   const e = crearPartida();
   return { ...e, jugador: { ...e.jugador, nombre: String(nombre ?? '') } };
 }
 export const cargar = (json) => cargarPartida(json);
+/** H5: exportar/importar la partida como archivo (puro; la página arma el Blob y escribe las claves). */
+export const partida = {
+  armar: (datos) => armarArchivo(datos),
+  leer: (texto, opciones = {}) => leerArchivo(texto, { ...opciones, validar: (estado) => cargarPartida(estado) }),
+  nombreDeArchivo,
+};
 
 // ---- IA local ----
 let iaLocal = null;
@@ -51,7 +67,7 @@ let manifestIa = null;
 let estadoIa = 'apagada';
 let alCambioIa = () => {};
 let progresoIa = '';
-const env = () => ({ navigator, sessionStorage, localStorage, location, window });
+const env = () => ({ navigator, sessionStorage: ss, localStorage: ls, location, window });
 try { manifestIa = await (await fetch(new URL('../narrador/iaLocal/modelo-manifest.json', import.meta.url))).json(); } catch { manifestIa = null; }
 
 function infoIa() {
@@ -73,6 +89,10 @@ export function motivoNoCompatible() {
 const claveGroq = () => (leerLS(CLAVES.groq) ?? '').trim();
 
 export const ia = {
+  /** H2: prueba la clave de Groq con el mismo pedido que la narración. → { ok, motivo } (ver MOTIVOS_CLAVE en narrador/ia.js) */
+  probarClave: (clave) => probarClaveGroq({ clave, http: (url, opciones) => fetch(url, opciones) }),
+  /** H3: con una clave nueva, el cortacircuito de Groq vuelve a empezar. */
+  reiniciarGroq: () => circuitoGroq.reiniciar(),
   compatible: () => motivoNoCompatible() === null,
   motivo: motivoNoCompatible,
   estado: () => estadoIa,
@@ -98,22 +118,27 @@ export const ia = {
   },
   /** Se activa sola en aperturas siguientes si el jugador ya la instaló. */
   async autoActivar() {
-    if (ia.compatible() && leerFlag(location, localStorage) && estadoIa === 'apagada') return ia.activar();
+    if (ia.compatible() && leerFlag(location, ls) && estadoIa === 'apagada') return ia.activar();
     return false;
   },
 };
 
 // ---- Turno ----
+// Cortacircuito de Groq: solo en memoria, una vez por sesión de la página (H3).
+const circuitoGroq = crearCortacircuito();
+
 /**
  * Un turno. entrada: { tipo: 'texto', texto } o la que da entradaDeBoton / botonesDeTurno.
- * @returns {Promise<{ texto, estado, tipo, errores, nivel, noEntendida }>}
+ * `http` y `circuito` son para pruebas. @returns {Promise<{ texto, estado, tipo, errores, nivel, noEntendida }>}
  */
-export async function turno(estado, entrada, { groqKey = claveGroq() || null, densidad = densidadGuardada() } = {}) {
+export async function turno(estado, entrada, { groqKey = claveGroq() || null, densidad = densidadGuardada(), http = (url, opciones) => fetch(url, opciones), circuito = circuitoGroq } = {}) {
   const antes = estado;
-  const local = iaLocal?.listo() ? { listo: () => true, pedir: (o) => iaLocal.pedir(o) } : null;
-  const salida = await narrar(estado, entrada, { groqKey: groqKey || null, registroTurnos: registros, ...(ampliado ? { ampliado } : {}), ...(local ? { iaLocal: local } : {}), densidad });
+  const local = iaLocal?.listo() ? { listo: () => true, pedir: (o) => iaLocal.pedir(o), generar: (m, o) => iaLocal.generar(m, o) } : null;
+  const groq = protegerGroq(circuito, { groqKey, http });
+  const salida = await narrar(estado, entrada, { groqKey: groq.groqKey, http: groq.http, registroTurnos: registros, ...(ampliado ? { ampliado } : {}), ...(local ? { iaLocal: local } : {}), densidad });
+  groq.cerrar(salida);
   const noEntendida = entrada?.tipo === 'texto' && esNoEntendida(salida);
-  if (noEntendida) guardarNoEntendida(localStorage, entrada.texto, antes);
+  if (noEntendida) guardarNoEntendida(ls, entrada.texto, antes);
   return { texto: salida.texto, estado: salida.estado, tipo: salida.tipo, errores: salida.errores, nivel: salida.nivel, noEntendida };
 }
 
@@ -183,11 +208,13 @@ export const acciones = (estado) => opcionesDeEscena(estado, contenido);
 export const registrosDeTurnos = {
   cantidad: () => registros.cantidad,
   descargar: () => registros.descargar('registros-turnos.jsonl'),
+  /** D3: intentos, usados y descartes por motivo de la estilista (solo memoria). */
+  estilista: () => estadisticasEstilo(),
 };
 export const noEntendidas = {
-  cantidad: () => leerNoEntendidas(localStorage).length,
+  cantidad: () => leerNoEntendidas(ls).length,
   async exportar() {
-    const json = exportarNoEntendidas(localStorage);
+    const json = exportarNoEntendidas(ls);
     try { await navigator.clipboard.writeText(json); return 'copiado'; } catch {
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
@@ -198,7 +225,7 @@ export const noEntendidas = {
 };
 
 window.Narrador = {
-  VERSION, nueva, cargar, turno, entradaDeBoton, vista, mochila, diario, botones, acciones, enCombate,
+  VERSION, nueva, cargar, partida, turno, entradaDeBoton, vista, textoReloj, mochila, diario, botones, acciones, enCombate,
   densidadGuardada, guardarDensidad, ia, registros: registrosDeTurnos, noEntendidas, CLAVES, contenido,
 };
 export default window.Narrador;

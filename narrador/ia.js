@@ -11,6 +11,12 @@ import { eventosDeEscena } from './eventos.js';
 
 export const URL_GROQ = 'https://api.groq.com/openai/v1/chat/completions';
 export const MODELO = 'openai/gpt-oss-120b';
+// H3 (aprobado 02/12/2026): si Groq da de baja el modelo, se prueba el de reserva (misma familia, más chico) sin avisar al jugador.
+export const MODELO_RESERVA = 'openai/gpt-oss-20b';
+export const MODELOS = Object.freeze([MODELO, MODELO_RESERVA]);
+let modeloActivo = 0; // índice en MODELOS; solo en memoria, una vez por sesión de la página
+export const modeloEnUso = () => MODELOS[modeloActivo];
+export function reiniciarModelo() { modeloActivo = 0; }
 export const REASONING_EFFORT = 'low';
 
 // Presupuesto de salida del diseño (120 tokens). Se aplica sobre el texto final, como caracteres y oraciones.
@@ -37,6 +43,7 @@ export const SIN_IA = 'sin_ia';
 export const MOTIVOS_IA = Object.freeze({
   SIN_CLAVE: 'sin_clave',
   CLAVE_INVALIDA: 'clave_invalida',
+  MODELO_NO_DISPONIBLE: 'modelo_no_disponible',
   RPD_AGOTADO: 'rpd_agotado',
   CUPO: 'cupo',
   CONTEXTO_LARGO: 'contexto_largo',
@@ -61,7 +68,7 @@ export const MOTIVOS_SALIDA = Object.freeze({
 export const EVENTOS_DE_FUEGO = Object.freeze(['evento_incendio_puesto']);
 export const PALABRAS_DE_FUEGO = Object.freeze(['humo', 'fuego', 'incendio', 'llamas', 'quemar']);
 export const INSTRUCCION_FUEGO = 'Solo menciones humo, fuego o incendio si aparece en los eventos activos de la escena.';
-const RE_FUEGO = new RegExp(`(?<![\\p{L}\\p{N}])(${PALABRAS_DE_FUEGO.join('|')})(?![\\p{L}\\p{N}])`, 'iu');
+const RE_FUEGO = new RegExp(`(^|[^\\p{L}\\p{N}])(${PALABRAS_DE_FUEGO.join('|')})(?![\\p{L}\\p{N}])`, 'iu');
 
 /** true si el texto menciona fuego (palabra entera) y ningún evento activo de la escena es de fuego. */
 export function fuegoSinEvento(texto, eventosIds = []) {
@@ -297,9 +304,9 @@ export function validarSalida(salida) {
 }
 
 /** Cuerpo de la llamada. SIN VERIFICAR: nombres de parámetros de la API de Groq. */
-export function cuerpoDeLlamada(textoContexto) {
+export function cuerpoDeLlamada(textoContexto, modelo = MODELO) {
   return {
-    model: MODELO,
+    model: modelo,
     reasoning_effort: REASONING_EFFORT,
     max_completion_tokens: MAX_TOKENS_RESPUESTA_API,
     messages: [
@@ -321,6 +328,63 @@ async function cuerpoJson(respuesta) {
     return typeof respuesta?.json === 'function' ? await respuesta.json() : null;
   } catch {
     return null;
+  }
+}
+
+// ---- H2: prueba de clave con el MISMO pedido que la narración (un solo modelo, una sola URL) ----
+export const MOTIVOS_CLAVE = Object.freeze({ OK: 'ok', CLAVE: 'clave', MODELO: 'modelo', CUPO: 'cupo', TRANSITORIO: 'transitorio', DESCONOCIDO: 'desconocido' });
+const RE_MODELO_MENSAJE = /decommissioned|no longer supported|does not exist|not found/i;
+
+/**
+ * Clasifica una respuesta de Groq a la prueba de clave. Pura. `estado`: código HTTP (o nada si hubo error de red);
+ * `cuerpo`: el JSON ya leído (o null / texto si no se pudo leer).
+ * @returns {'ok'|'clave'|'modelo'|'cupo'|'transitorio'|'desconocido'}
+ */
+export function clasificarRespuestaGroq(estado, cuerpo = null) {
+  const n = Number(estado);
+  if (!Number.isFinite(n) || n === 0) return MOTIVOS_CLAVE.TRANSITORIO;
+  if (n >= 200 && n < 300) return MOTIVOS_CLAVE.OK;
+  if (n === 401 || n === 403) return MOTIVOS_CLAVE.CLAVE;
+  if (n === 429) return MOTIVOS_CLAVE.CUPO; // la clave sirve: solo falta cupo
+  if (n >= 500 && n < 600) return MOTIVOS_CLAVE.TRANSITORIO;
+  if (n === 400 || n === 404) {
+    const codigo = String(cuerpo?.error?.code ?? '');
+    const mensaje = String(cuerpo?.error?.message ?? (typeof cuerpo === 'string' ? cuerpo : ''));
+    if (codigo === 'model_decommissioned' || codigo === 'model_not_found' || RE_MODELO_MENSAJE.test(mensaje)) return MOTIVOS_CLAVE.MODELO;
+  }
+  return MOTIVOS_CLAVE.DESCONOCIDO;
+}
+
+/**
+ * Prueba una clave de Groq con el pedido de la narración (mismo modelo, URL y armado) y un contexto mínimo.
+ * No guarda nada y no devuelve la clave. SIN VERIFICAR contra Groq real.
+ * @returns {Promise<{ ok: boolean, motivo: string, estado: number }>} `estado`: código HTTP, 0 si no hubo respuesta
+ */
+export async function probarClaveGroq({ clave, http }) {
+  if (typeof http !== 'function') throw new TypeError('probarClaveGroq necesita un cliente http');
+  if (typeof clave !== 'string' || clave.trim() === '') return { ok: false, motivo: MOTIVOS_CLAVE.CLAVE, estado: 0 };
+  const control = new AbortController();
+  const temporizador = setTimeout(() => control.abort(), TIMEOUT_GROQ_MS);
+  try {
+    let motivo = MOTIVOS_CLAVE.DESCONOCIDO;
+    let estado = 0;
+    for (let i = modeloActivo; i < MODELOS.length; i++) {
+      const respuesta = await http(URL_GROQ, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${clave.trim()}` },
+        body: JSON.stringify(cuerpoDeLlamada('Respondé solo con la palabra: listo', MODELOS[i])),
+        signal: control.signal,
+      });
+      estado = respuesta?.status;
+      motivo = clasificarRespuestaGroq(estado, estado >= 200 && estado < 300 ? null : await cuerpoJson(respuesta));
+      if (motivo === MOTIVOS_CLAVE.OK) modeloActivo = i;
+      if (motivo !== MOTIVOS_CLAVE.MODELO) break; // solo un modelo dado de baja pasa al de reserva
+    }
+    return { ok: motivo === MOTIVOS_CLAVE.OK, motivo, estado: Number(estado) || 0 };
+  } catch {
+    return { ok: false, motivo: MOTIVOS_CLAVE.TRANSITORIO, estado: 0 };
+  } finally {
+    clearTimeout(temporizador);
   }
 }
 
@@ -389,11 +453,11 @@ export async function pedirRespuestaIA({ groqKey, contexto, http, esperar = espe
 
   if (typeof groqKey !== 'string' || groqKey.trim() === '') return sinIa(MOTIVOS_IA.SIN_CLAVE);
 
-  const opciones = {
+  const opcionesDe = () => ({
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${groqKey.trim()}` },
-    body: JSON.stringify(cuerpoDeLlamada(bloque.texto)),
-  };
+    body: JSON.stringify(cuerpoDeLlamada(bloque.texto, MODELOS[modeloActivo])),
+  });
 
   let ultimoMotivo = MOTIVOS_IA.ERROR_RED;
   let esperaMs = null;
@@ -403,7 +467,7 @@ export async function pedirRespuestaIA({ groqKey, contexto, http, esperar = espe
     try {
       let respuesta;
       try {
-        respuesta = await http(URL_GROQ, { ...opciones, signal: control.signal });
+        respuesta = await http(URL_GROQ, { ...opcionesDe(), signal: control.signal });
       } catch {
         ultimoMotivo = MOTIVOS_IA.ERROR_RED;
         if (control.signal.aborted) break; // timeout: no se reintenta (serían otros TIMEOUT_GROQ_MS con el turno bloqueado)
@@ -419,6 +483,14 @@ export async function pedirRespuestaIA({ groqKey, contexto, http, esperar = espe
         esperaMs = Number.isFinite(seg) && seg > 0 ? seg * 1000 : null;
         if (intento === 0) await esperar(esperaDeCupo(respuesta));
         continue;
+      }
+      if (estado === 400 || estado === 404) {
+        // H3: modelo dado de baja o inexistente: no se reintenta (otro pedido daría lo mismo).
+        if (clasificarRespuestaGroq(estado, await cuerpoJson(respuesta)) === MOTIVOS_CLAVE.MODELO) {
+          // H3: pasa al modelo de reserva en el acto (sin gastar el reintento); sin más modelos, sin IA.
+          if (modeloActivo + 1 < MODELOS.length) { modeloActivo += 1; intento -= 1; continue; }
+          return sinIa(MOTIVOS_IA.MODELO_NO_DISPONIBLE, intento);
+        }
       }
       if (!(estado >= 200 && estado < 300)) {
         ultimoMotivo = MOTIVOS_IA.ERROR_RED;

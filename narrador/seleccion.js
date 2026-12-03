@@ -90,5 +90,5 @@ export function elegir(variantes, hechos, { rng, aperturas = [], completar = (t)
   const mejores = candidatas.filter((c) => c.claves === max);
   const libres = mejores.filter((c) => !ventana.includes(c.apertura));
   const pool = sinRepetir(libres.length ? libres : mejores, (c) => c.texto);
-  return pool[Math.min(pool.length - 1, Math.floor(rng() * pool.length))];
+  return pool.length ? pool[Math.min(pool.length - 1, Math.floor(rng() * pool.length))] : null;
 }

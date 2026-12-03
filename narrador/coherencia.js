@@ -1,6 +1,6 @@
 // Bugs fase 7 (B, coherencia): una línea no contradice la escena. Se aplica como condición al elegir candidatas
 // (historial.sinRepetir), sin reescribir texto: lo dicho entre «» no cuenta (un NPC puede hablar del lago).
-import escenasConfig from '../data/config/escenas.json' with { type: 'json' };
+import escenasConfig from '../data/config/escenas.json.js';
 
 /** Escenas interiores (data/config/escenas.json): el clima solo se nombra en el turno de llegada. */
 export const INTERIORES = new Set(Object.entries(escenasConfig.escenas).filter(([, e]) => e.interior).map(([id]) => id));
@@ -15,11 +15,11 @@ const SOL = /\b(pleno sol|sol del mediod[ií]a|sol fuerte|sol de frente)\b/i;
 const fuera = (t) => String(t ?? '').replace(/«[^»]*»/g, ' ');
 
 /** Hechos de coherencia del turno. */
-export function hechosCoherencia({ estado, clima = null, franja = null }) {
+export function hechosCoherencia({ estado, clima = null, franja = null, hora = null }) {
   const ext = estado?.ext ?? {};
   const esc = estado?.jugador?.escenaId;
   const ev = (estado?.eventosActivos ?? []).map((a) => EVENTO_CLIMA[a?.id]).find(Boolean) ?? null;
-  return { esc, interior: INTERIORES.has(esc), llegada: ext.llegada === ext.turno, clima: ev ?? clima ?? ext.clima ?? null, franja };
+  return { esc, interior: INTERIORES.has(esc), llegada: ext.llegada === ext.turno, clima: ev ?? clima ?? ext.clima ?? null, franja, hora: hora ?? estado?.reloj?.hora ?? null };
 }
 
 /** ¿El texto es compatible con la escena? Sin hechos, siempre. */
