@@ -1,0 +1,19 @@
+{
+  "tanda": "t44",
+  "estado": "a_aprobar",
+  "nota": "P2 · Descriptor de cada NPC para su primera mención (\"Nombre, descriptor,\"). Sin el nombre, aposición con artículo.",
+  "presentacion": {
+    "maren_archivista": "la archivista de dedos manchados de tinta",
+    "serel_panadero": "el panadero de brazos blancos de harina",
+    "ivor_cambista": "el cambista que pesa cada moneda dos veces",
+    "naela_tabernera": "la tabernera de voz ronca y turno de noche",
+    "tiren_docente": "el docente con tiza hasta los codos",
+    "elia_bibliotecaria": "la bibliotecaria que pide silencio con la mirada",
+    "brenn_arriero": "el arriero de botas gastadas y olor a mula",
+    "ysolde_pescadora": "la pescadora de manos curtidas por el agua",
+    "dario_guardia": "el guardia de la aduana, de gesto cansado",
+    "sarin_mensajera": "la mensajera de paso ligero y carta sellada",
+    "hollis_pastor": "el pastor de ojos entornados de tanto sol",
+    "oren_peregrino": "el peregrino de bordón y sandalias gastadas"
+  }
+}

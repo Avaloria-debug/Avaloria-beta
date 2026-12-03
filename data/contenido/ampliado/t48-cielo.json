@@ -1,0 +1,75 @@
+{
+  "tanda": "t48",
+  "estado": "a_aprobar",
+  "nota": "C4 · Ancla coherente con el clima (lluvia, nublado, niebla: sin sol, estrellas ni luna) y lapso propio del descanso (sin hambre ni cansancio). Voseo, una cosa concreta por frase.",
+  "anclaClima": {
+    "lluvia": {
+      "madrugada": [
+        "Llueve despacio en la oscuridad y todo huele a tierra mojada.",
+        "Antes del alba solo se oye la lluvia, pareja y sin apuro."
+      ],
+      "manana": [
+        "La lluvia sigue cayendo y la luz llega gris, sin sombras.",
+        "Llueve fino; el agua corre por donde puede y huele a piedra mojada."
+      ],
+      "tarde": [
+        "La lluvia no afloja y todo brilla húmedo, con la luz baja.",
+        "Cae agua sin parar: se la oye en cada rincón y el aire está frío."
+      ],
+      "noche": [
+        "Llueve en la oscuridad y cada gota suena sobre algo distinto.",
+        "La lluvia de noche lo vuelve todo más cerrado: barro, agua y poca luz."
+      ]
+    },
+    "nublado": {
+      "madrugada": [
+        "Antes de amanecer todo está gris y quieto, sin una sola sombra.",
+        "Hay una claridad apagada que todavía no llega a ser luz."
+      ],
+      "manana": [
+        "La luz llega gris y pareja; nada proyecta sombra.",
+        "La mañana es plomiza y el aire se siente pesado."
+      ],
+      "tarde": [
+        "La tarde se queda en gris y la luz no termina de decidirse.",
+        "Todo se ve parejo y sin brillo, como bajo una tapa."
+      ],
+      "noche": [
+        "La noche cae sin una luz que ayude; solo hay oscuridad pareja.",
+        "Hay una oscuridad cerrada, sin nada que asome entre las nubes."
+      ]
+    },
+    "niebla": {
+      "madrugada": [
+        "La niebla lo cubre todo y los sonidos llegan amortiguados.",
+        "Entre la bruma de la madrugada apenas se adivinan las formas cercanas."
+      ],
+      "manana": [
+        "La niebla no se levanta y solo se ve lo que tenés a pocos pasos.",
+        "Todo está envuelto en bruma húmeda y los ruidos suenan lejanos."
+      ],
+      "tarde": [
+        "La niebla sigue espesa y las formas aparecen recién al acercarte.",
+        "Una bruma fría y densa lo borra todo a unos pasos."
+      ],
+      "noche": [
+        "La niebla de noche se traga hasta el ruido: todo suena apagado.",
+        "En la bruma nocturna las formas se funden y cada sonido llega tarde."
+      ]
+    }
+  },
+  "lapsoDescanso": {
+    "corto": [
+      "Fue un rato breve; a tu alrededor casi nada cambió.",
+      "Pasó poco tiempo y el lugar sigue como lo dejaste."
+    ],
+    "medio": [
+      "Pasaron unas horas y el ambiente cambió un poco.",
+      "Fue un rato largo: lo que te rodea ya no es lo de antes."
+    ],
+    "largo": [
+      "Pasó buena parte de la jornada mientras estabas quieto.",
+      "Fue mucho tiempo: todo a tu alrededor siguió su curso sin vos."
+    ]
+  }
+}

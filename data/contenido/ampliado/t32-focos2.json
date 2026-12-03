@@ -504,7 +504,7 @@
     ],
     "seguir": [
      {
-      "t": "Dás vuelta unas piedras. No hay nada debajo salvo tierra y paciencia.",
+      "t": "Das vuelta unas piedras. No hay nada debajo salvo tierra y paciencia.",
       "fin": "nada",
       "tiempoMin": 5
      }

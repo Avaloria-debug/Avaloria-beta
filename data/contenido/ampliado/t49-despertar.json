@@ -1,0 +1,19 @@
+{
+  "tanda": "t49",
+  "estado": "a_aprobar",
+  "nota": "D5 · Lapso propio del despertar tras un desmayo: desorientación y tiempo perdido, sin piernas dormidas ni hambre. Voseo, ≤120 caracteres.",
+  "lapsoDespertar": {
+    "corto": [
+      "Te falta un instante: lo último que recordás queda a un paso, pero borroso.",
+      "Estuviste fuera apenas un momento y la cabeza todavía no te acompaña."
+    ],
+    "medio": [
+      "No sabés cuánto estuviste fuera; unas horas, a juzgar por cómo cambió todo.",
+      "Hay un hueco en tu memoria y el lugar ya no es el que recordás."
+    ],
+    "largo": [
+      "Se te perdió buena parte de la jornada; lo último que recordás parece lejísimos.",
+      "Estuviste fuera mucho tiempo y la cabeza tarda en acomodar lo que pasó."
+    ]
+  }
+}

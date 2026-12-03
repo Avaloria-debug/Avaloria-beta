@@ -1,0 +1,71 @@
+{
+  "tanda": "t45",
+  "estado": "a_aprobar",
+  "nota": "P3 · Dolor por zona herida: 'despertar' (al volver en sí o salir herido) y 'latido' (recuerdo ~2 días). Escritas a mano por zona para respetar la concordancia.",
+  "cuerpo": {
+    "despertar": {
+      "costado": [
+        "El costado te late a cada respiración, como si guardara el golpe.",
+        "Al respirar hondo, el costado protesta con una punzada seca.",
+        "Te llevás la mano al costado y la retirás de golpe."
+      ],
+      "cabeza": [
+        "La cabeza te zumba y la luz te pincha los ojos.",
+        "Tenés la cabeza pesada, con un chichón que late al tocarlo.",
+        "La cabeza da vueltas un rato antes de acomodarse."
+      ],
+      "hombro": [
+        "El hombro no responde y duele apenas lo movés.",
+        "Tenés el hombro duro, como si no fuera tuyo.",
+        "Un dolor sordo te baja del hombro hasta el codo."
+      ],
+      "brazo": [
+        "El brazo te cuelga pesado y hormiguea hasta los dedos.",
+        "Tenés el brazo amoratado y tembloroso.",
+        "Cerrar la mano te cuesta: el brazo no obedece del todo."
+      ],
+      "pierna": [
+        "La pierna te falla al intentar apoyarla.",
+        "Tenés la pierna hinchada y caliente bajo la ropa.",
+        "Te cuesta ponerte de pie: la pierna te vence."
+      ],
+      "espalda": [
+        "La espalda está dura como una tabla y cada movimiento cuesta.",
+        "Un dolor largo te corre por la espalda al incorporarte.",
+        "Sentís la espalda molida, como si te hubieran arrastrado."
+      ]
+    },
+    "latido": {
+      "costado": [
+        "Una punzada en el costado te recuerda el golpe.",
+        "El costado tira cuando te movés demasiado rápido.",
+        "Respirás hondo y el costado te cobra la bocanada."
+      ],
+      "cabeza": [
+        "La cabeza te pulsa detrás de los ojos.",
+        "Un zumbido sordo te cruza la cabeza y se va.",
+        "Al agacharte, la cabeza te da un mareo breve."
+      ],
+      "hombro": [
+        "El hombro cruje cuando levantás el brazo.",
+        "El hombro te avisa con un tirón cada vez que cargás peso.",
+        "Te frotás el hombro sin darte cuenta."
+      ],
+      "brazo": [
+        "El brazo te hormiguea y la mano pierde fuerza un instante.",
+        "Un tirón en el brazo te frena a mitad de un gesto.",
+        "Flexionás el brazo y duele más de lo que esperabas."
+      ],
+      "pierna": [
+        "La pierna cojea un paso y después se acomoda.",
+        "Cada escalón le cobra algo a la pierna.",
+        "La pierna palpita cuando te quedás quieto."
+      ],
+      "espalda": [
+        "La espalda te tira cuando te agachás.",
+        "Un calambre te cruza la espalda y se disuelve.",
+        "Te enderezás despacio: la espalda no perdona."
+      ]
+    }
+  }
+}

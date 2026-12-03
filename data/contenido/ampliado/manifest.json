@@ -181,9 +181,44 @@
    "tanda": "t42"
   },
   {
+   "f": "t43-anclas.json",
+   "estado": "a_aprobar",
+   "tanda": "t43"
+  },
+  {
+   "f": "t44-presentacion.json",
+   "estado": "a_aprobar",
+   "tanda": "t44"
+  },
+  {
+   "f": "t45-cuerpo.json",
+   "estado": "a_aprobar",
+   "tanda": "t45"
+  },
+  {
+   "f": "t47-voz.json",
+   "estado": "a_aprobar",
+   "tanda": "t47"
+  },
+  {
    "f": "valores.json",
    "estado": "a_aprobar_canon",
    "tanda": "valores"
+  },
+  {
+   "f": "t48-cielo.json",
+   "estado": "a_aprobar",
+   "tanda": "t48"
+  },
+  {
+   "f": "t49-despertar.json",
+   "estado": "a_aprobar",
+   "tanda": "t49"
+  },
+  {
+   "f": "t50-ayuda.json",
+   "estado": "a_aprobar",
+   "tanda": "t50"
   }
  ]
 }
