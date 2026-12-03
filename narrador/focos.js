@@ -10,7 +10,7 @@ import { MOTIVOS } from './motivos.js';
 import { elegirLinea } from './historial.js';
 import { leerAccion, contextoLectura, referenciasVigentes, anotarReferencias } from './lectura.js';
 import { INTERIORES, coherente } from './coherencia.js';
-import focosEscenasJson from '../data/config/focos-escenas.json' with { type: 'json' };
+import focosEscenasJson from '../data/config/focos-escenas.json.js';
 export const FOCOS_ESCENAS = Object.freeze(focosEscenasJson.escenas ?? {});
 
 export const VERBOS_FOCO = Object.freeze(['seguir', 'mirar', 'llamar', 'tocar', 'escuchar', 'preguntar', 'ignorar']);

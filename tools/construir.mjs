@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { jsonImportados } from './generar-modulos-json.mjs';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -30,7 +31,12 @@ export function construir({ raiz = RAIZ, salida = path.join(raiz, '_site') } = {
     if (!fs.existsSync(origen)) throw new Error(`construir: falta ${item}`);
     fs.cpSync(origen, path.join(salida, item), { recursive: true });
   }
-  const archivos = listar(salida).filter((f) => !SIN_PRECACHE.has(f)).sort();
+  // JSON que el código solo importaba y ahora lee desde su `.json.js`: nadie los pide, no se precachean.
+  // Los del contenido ampliado sí se piden (los carga por fetch, según manifest.json): se quedan.
+  const manifestAmp = JSON.parse(fs.readFileSync(path.join(raiz, 'data/contenido/ampliado/manifest.json'), 'utf8'));
+  const pedidos = new Set((manifestAmp.archivos ?? []).map((a) => `data/contenido/ampliado/${a.f}`));
+  const soloModulo = new Set([...jsonImportados(raiz).keys()].map((j) => path.relative(raiz, j).split(path.sep).join('/')).filter((j) => !pedidos.has(j)));
+  const archivos = listar(salida).filter((f) => !SIN_PRECACHE.has(f) && !soloModulo.has(f)).sort();
   const hash = crypto.createHash('sha256');
   for (const f of archivos) hash.update(f).update('\0').update(fs.readFileSync(path.join(salida, f))).update('\0');
   const cache = `avaloria-cache-${hash.digest('hex').slice(0, 12)}`;

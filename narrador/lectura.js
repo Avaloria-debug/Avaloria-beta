@@ -2,7 +2,7 @@
 // Orden: normalizar → lematizar (+enclíticos) → sinónimos → tipeo → referencias → defaults → aclaración.
 // Cada etapa es una función pura exportada. `leerAccion` las encadena según `etapas`.
 import { normalizar, distanciaEdicion, resolverDestino } from './comprension.js';
-import llevablesJson from '../data/config/llevables.json' with { type: 'json' };
+import llevablesJson from '../data/config/llevables.json.js';
 
 /** Etapas activas por defecto (cada paso de la fase 6 enciende la suya). */
 export const ETAPAS = Object.freeze({ lematizar: true, encliticos: true, tipeo: true, referencias: true, defaults: true, sinonimos: true, varias: true, negacion: true, modo: true });

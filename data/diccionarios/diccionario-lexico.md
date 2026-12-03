@@ -132,7 +132,7 @@ recorrer | intencion_explorar | infinitivo
 curiosear | intencion_explorar | infinitivo
 rastrear | intencion_explorar | infinitivo
 reconocer el terreno | intencion_explorar | infinitivo
-mirar alrededor | intencion_explorar | infinitivo
+mirar alrededor | intencion_observar | infinitivo
 dar una vuelta | intencion_explorar | infinitivo
 andar por la zona | intencion_explorar | infinitivo
 ver que hay | intencion_explorar | infinitivo
@@ -147,7 +147,7 @@ curioseo | intencion_explorar | conjugada
 curiosea | intencion_explorar | conjugada
 rastreo | intencion_explorar | conjugada
 rastrea | intencion_explorar | conjugada
-miro alrededor | intencion_explorar | conjugada
+miro alrededor | intencion_observar | conjugada
 ando por la zona | intencion_explorar | conjugada
 peinar la zona | intencion_explorar | sinonimo
 barrer la zona | intencion_explorar | sinonimo

@@ -1,5 +1,6 @@
-// ESLint para CI (npm install --no-save eslint@9 globals@15 && npx eslint .). Solo errores reales rompen el workflow.
+// ESLint para CI (npm ci && npx eslint .; versiones fijas en package.json y package-lock.json). Solo errores reales rompen el workflow.
 import globals from 'globals';
+import { REGLAS as REGLAS_ALMACEN } from './tools/almacen-reglas.mjs';
 
 export default [
   { ignores: ['_site/**', 'node_modules/**'] },
@@ -21,4 +22,9 @@ export default [
       'no-unreachable': 'warn',
     },
   },
+  // Guardia de sintaxis: el código que corre en el navegador tiene que entrar en ES2022 (el mínimo declarado en tools/navegador-minimo.json).
+  { files: ['narrador/**/*.js', 'js/**/*.js', 'core/**/*.js', 'sw.js'], languageOptions: { ecmaVersion: 2022 } },
+  // H1: el almacenamiento del navegador solo se nombra en narrador/almacen.js (ver tools/almacen-reglas.mjs).
+  { files: ['narrador/**/*.js', 'js/**/*.js', 'core/**/*.js', 'sw.js'], rules: REGLAS_ALMACEN },
+  { files: ['narrador/almacen.js'], rules: { 'no-restricted-globals': 'off', 'no-restricted-properties': 'off' } },
 ];

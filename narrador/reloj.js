@@ -77,3 +77,11 @@ export function ocurreEntre(desde, hasta, hora, opciones) {
 export function yaPaso(reloj, momento) {
   return comparar(reloj, momento) >= 0;
 }
+
+/** F7: texto del reloj del encabezado a partir de la vista del narrador: «día 2 · 14:00 · primavera · año 763 A.A.». */
+export function textoReloj(v) {
+  if (!v) return '';
+  const dia = Number.isFinite(v.dia) && v.dia >= 1 ? `día ${Math.floor(v.dia)} · ` : '';
+  return `${dia}${v.hora} · ${v.estacion} · año ${v.anio} A.A.`;
+}
+

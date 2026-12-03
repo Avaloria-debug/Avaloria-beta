@@ -25,7 +25,15 @@
    "regreso": [
     "El mercado sigue girando como siempre.",
     "Volvés al círculo; el aljibe sigue en su lugar, la gente también.",
-    "El mercado te recibe con el mismo ruido de antes, apenas cambiado."
+    "El mercado te recibe con el mismo ruido de antes, apenas cambiado.",
+    "Volvés al mercado y el aljibe sigue goteando.",
+    "La ronda del mercado te vuelve a tragar entre pregones.",
+    "Otra vez el círculo: puestos, lonas y olor a pan.",
+    "El mercado no te esperó, pero tampoco se movió.",
+    "Los puestos siguen donde los dejaste, con otras caras delante.",
+    "Entrás al círculo y el ruido te envuelve de nuevo.",
+    "El aljibe, las lonas, el gentío: todo en su lugar.",
+    "Volvés a la plaza redonda; nadie notó que te fuiste."
    ],
    "ambiente": [
     "Un pregonero cambia de precio a mitad de la frase.",
@@ -223,7 +231,15 @@
    "regreso": [
     "El camino norte sigue ahí, estirándose.",
     "Volvés al polvo y a las mulas.",
-    "El camino te recibe con el mismo viento."
+    "El camino te recibe con el mismo viento.",
+    "El camino norte sigue su cinta gris hacia el horizonte.",
+    "Volvés al camino y el polvo te reconoce.",
+    "El viento del norte te sale al encuentro otra vez.",
+    "Las piedras del camino están donde las dejaste.",
+    "De nuevo en el camino: la misma huella, el mismo cielo ancho.",
+    "El camino te recibe sin preguntas, como siempre.",
+    "Retomás el camino norte; el paisaje no tiene apuro.",
+    "Los cercos de piedra te acompañan de vuelta."
    ],
    "ambiente": [
     "Una carreta pasa chirriando y el cochero saluda sin mirar.",
@@ -622,12 +638,28 @@
   "ciudad": [
    "Atravesás calles estrechas, esquivando carros y vecinos.",
    "Cruzás la ciudad por callejones que huelen a guiso y a humedad.",
-   "Caminás entre fachadas que se apoyan unas en otras."
+   "Caminás entre fachadas que se apoyan unas en otras.",
+   "Doblás una esquina tras otra, entre voces que no terminan de entenderse.",
+   "Subís un par de escalones gastados y seguís entre puertas cerradas.",
+   "Un pregonero grita algo a lo lejos mientras te abrís paso.",
+   "Pasás bajo un arco bajo; el aire huele a pan y a humo.",
+   "Esquivás un charco, un gato y a un vendedor apurado.",
+   "Las sombras de los techos te siguen de un lado a otro de la calle.",
+   "Cruzás un pasaje angosto donde el eco de tus pasos te acompaña.",
+   "Atravesás un cruce de calles donde todos parecen ir en otra dirección."
   ],
   "camino": [
    "El camino se estira bajo tus pies; el paisaje cambia de a poco.",
    "Caminás largo rato. El polvo se te pega a la ropa.",
-   "El trayecto es largo y monótono; los pensamientos te acompañan."
+   "El trayecto es largo y monótono; los pensamientos te acompañan.",
+   "Los pasos se suceden y el horizonte apenas se mueve.",
+   "Un viento seco te empuja de costado mientras avanzás.",
+   "Cruzás un tramo de piedras sueltas que crujen bajo las botas.",
+   "Pasás junto a un muro bajo, cubierto de musgo y sin nadie a la vista.",
+   "El sol se mueve despacio y vos con él, paso tras paso.",
+   "Una bandada cruza el cielo y se pierde detrás de las colinas.",
+   "El camino se angosta un rato y después vuelve a abrirse.",
+   "Oís tus propias pisadas y poco más durante un buen trecho."
   ]
  },
  "cierre": {

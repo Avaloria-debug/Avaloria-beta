@@ -1,0 +1,24 @@
+# Vigilancia semanal de las bajas de modelos de Groq (H4). APARTE del despliegue: no publica nada ni bloquea el sitio.
+# Falla (rojo en Actions, mail de GitHub) solo si el modelo de narrador/ia.js figura como dado de baja en la página pública de Groq.
+name: Vigilancia de Groq
+
+on:
+  schedule:
+    - cron: '0 12 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  vigilar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Mirar las bajas de Groq
+        run: node tools/vigilar-groq.mjs

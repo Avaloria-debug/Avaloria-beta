@@ -1,0 +1,52 @@
+{
+  "chrome": 98,
+  "edge": 98,
+  "safari": "15.4",
+  "ios": "15.4",
+  "firefox": 94,
+  "fecha": "2026-11-28",
+  "razon": "structuredClone (Chrome 98 / Firefox 94 / Safari 15.4), Object.hasOwn y .at()",
+  "ignorar": [
+    {
+      "id": "css-overflow",
+      "motivo": "aviso cosmético de doiuse (overflow); el juego se ve y funciona igual"
+    },
+    {
+      "id": "css-touch-action",
+      "motivo": "touch-action es una mejora de gestos; sin ella el comportamiento por defecto sirve"
+    },
+    {
+      "id": "css-resize",
+      "motivo": "resize solo afecta el control de arrastre del cuadro de texto"
+    },
+    {
+      "id": "css-overscroll-behavior",
+      "motivo": "solo evita el rebote al llegar al borde del scroll"
+    },
+    {
+      "id": "css-scrollbar",
+      "motivo": "scrollbar-width es estético; sin él se ve la barra por defecto"
+    },
+    {
+      "id": "css-clip-path",
+      "motivo": "recorte decorativo; sin él se ve el elemento entero"
+    },
+    {
+      "id": "css-masks",
+      "motivo": "máscaras decorativas; sin ellas el efecto no se aplica"
+    },
+    {
+      "id": "css-mixblendmode",
+      "motivo": "mezcla decorativa; sin ella el elemento se dibuja normal"
+    },
+    {
+      "id": "viewport-unit-variants",
+      "motivo": "svh/dvh: la regla propia unidades-dinamicas-sin-vh comprueba que haya `vh` antes"
+    },
+    {
+      "id": "css-lch-lab",
+      "motivo": "oklch/lab: la regla propia colores-modernos-sin-respaldo comprueba el respaldo"
+    }
+  ],
+  "conocidos": []
+}

@@ -1,348 +1,321 @@
-// Fase 9: combate en el juego (con ampliado). Encuentros al final de cada turno fuera de combate (Y4), combate contra
-// un NPC presente desde texto libre, narración de las rondas con t42 y aplicación de desenlaces (Y5…Y8).
-// Neutral: la probabilidad de encuentro sale de combate.json y del estado del mundo; nunca de cómo le va al jugador.
-import cfg from '../../data/config/combate.json' with { type: 'json' };
-import t42json from '../../data/contenido/ampliado/t42-combate.json' with { type: 'json' };
-import valoresJson from '../../data/contenido/ampliado/valores.json' with { type: 'json' };
-import { abrirSistema, turnoSistema, sistemaActivo } from '../sistemas/index.js';
-import { EJ, CFG } from '../sistemas/combate.js';
-import { conArticulo, rellenar } from '../sistemas/combateOpciones.js';
-import { derivar } from '../azar.js';
+// Fase 8: economía con el ampliado («todo tiene un precio»). Precios, compra, venta y pago (X3); los sistemas
+// (regateo, trabajos), favores, información y exhibir dinero se suman en sus pasos. El mundo es neutral: nada favorece
+// al jugador. Sin ampliado no se llama (salida idéntica).
 import { normalizar } from '../comprension.js';
 import { npcsPresentes } from '../turno.js';
-import { franjaDe } from '../seleccion.js';
-import { sinRepetir } from '../historial.js';
-import { FOCOS_ESCENAS } from '../focos.js';
-import { avanzar } from '../reloj.js';
-import { turnoDeRobo, recuperable, TEXTOS_ROBO } from './robos.js';
+import { estacionDe, festividadActiva } from '../calendario.js';
+import { totalBronce, conTotal, formatoMonto, precioDe, aBronce } from './monedas.js';
+import { elegirLinea, elegirDe } from './textos.js';
+import { abrirSistema, turnoSistema, sistemaActivo, aplicarEfectosSistema } from '../sistemas/index.js';
+import { nuevoFavor, avanzarFavores, respuestaCobro, pideCobrar, pideFiado, cuentaInfo, curiosidad, infoEnFrase, yaLoSabe, lineasInformacion, DESCUENTO_INFO } from './favores.js';
+import { pideTrabajo, trabajoEn } from './trabajos.js';
+import { abreRegateo, formatoAcuerdo, rasgoDinero } from './regateo.js';
 
-export const ESCENAS_URBANAS = Object.freeze(['ciudad', 'mercado', 'conocimiento']);
-// A APROBAR (prov): intenciones genéricas de un NPC que pelea (los NPC no tienen ficha de combate en t42) y avisos.
-export const TEXTOS_COMBATE = Object.freeze({
-  prov: true,
-  intenciones: {
-    golpe_rapido: ['{rival} te tira un golpe corto.', '{rival} lanza el puño sin pensarlo.'],
-    empujar: ['{rival} te empuja con las dos manos.', '{rival} busca sacarte de encima.'],
-    amenazar: ['«No te me acerques», dice {rival}.', '{rival} levanta los puños, tenso.'],
-    dudar: ['{rival} mira alrededor, buscando ayuda.', '{rival} duda: no quiere esto.'],
-    buscar_salida: ['{rival} retrocede hacia la salida.', '{rival} busca por dónde irse.'],
-    golpe_fuerte: ['{rival} carga con todo el peso del cuerpo.'],
-  },
-  rinde: ['{rival} levanta las manos. «Basta. Basta.»'],
-  huye: ['{rival} se va, sin darte la espalda del todo.'],
-  muere: ['{rival} cae y no se mueve más.'],
-  elige: ['Elegí una de las opciones.', 'No hay tiempo para otra cosa: elegí qué hacés.'],
+// Productos de precios.json: palabras que los nombran, objeto del contenido (si existe) y quién los vende.
+export const PRODUCTOS = Object.freeze({
+  pan_viejo: { palabras: ['pan viejo', 'pan duro'], objetoId: 'objeto_pan_duro', vendedores: ['serel_panadero'], nombre: 'pan viejo' },
+  pan_fresco: { palabras: ['pan fresco', 'pan', 'hogaza'], objetoId: 'objeto_pan_fresco', vendedores: ['serel_panadero'], nombre: 'pan fresco' },
+  comida_taberna: { palabras: ['comida', 'plato', 'guiso', 'almuerzo', 'cena', 'sopa'], vendedores: ['naela_tabernera'], nombre: 'un plato' },
+  bebida: { palabras: ['bebida', 'cerveza', 'vino', 'trago'], objetoId: 'objeto_vino_barato', vendedores: ['naela_tabernera'], nombre: 'una bebida' },
+  pescado: { palabras: ['pescado', 'pescados', 'pez', 'peces'], vendedores: ['ysolde_pescadora'], nombre: 'pescado' },
+  fruta: { palabras: ['fruta', 'frutas', 'manzana', 'manzanas', 'higo', 'higos'], vendedores: null, nombre: 'fruta' },
+  vela: { palabras: ['vela', 'velas'], vendedores: null, nombre: 'una vela' },
+  cuerda: { palabras: ['cuerda', 'soga'], objetoId: 'objeto_cuerda', vendedores: ['brenn_arriero'], nombre: 'una cuerda' },
+  cuchillo: { palabras: ['cuchillo'], objetoId: 'objeto_cuchillo_cocina', vendedores: null, nombre: 'un cuchillo' },
+  herramienta_caelumia: { palabras: ['herramienta', 'herramientas'], vendedores: ['ivor_cambista'], nombre: 'una herramienta de Caelumia', categoria: 'herramienta' },
+  habitacion_lujosa: { palabras: ['habitacion lujosa', 'cuarto lujoso', 'habitacion buena'], vendedores: ['naela_tabernera'], nombre: 'una habitación buena' },
+  habitacion_pobre: { palabras: ['habitacion', 'cuarto', 'cama'], vendedores: ['naela_tabernera'], nombre: 'una habitación' },
+  peaje: { palabras: ['peaje', 'paso'], vendedores: ['dario_guardia'], nombre: 'el peaje' },
+  copia_documento: { palabras: ['copia', 'copias', 'documento'], vendedores: ['maren_archivista'], nombre: 'una copia' },
+  rumor: { palabras: ['rumor', 'rumores', 'chisme'], vendedores: null, nombre: 'un rumor' },
+});
+const ORDEN_PRODUCTOS = Object.entries(PRODUCTOS).flatMap(([clave, p]) => p.palabras.map((w) => [w, clave])).sort((a, b) => b[0].length - a[0].length);
+
+export function productoEn(n) {
+  for (const [w, clave] of ORDEN_PRODUCTOS) if (new RegExp(`(^| )${w}( |$)`).test(n)) return clave;
+  return null;
+}
+
+const RE = Object.freeze({
+  precio: /(^| )(cuanto (cuesta|cuestan|sale|salen|vale|valen|cobras|cobra|es)|precio de|precio del|que precio|a cuanto)( |$)/,
+  compra: /(^| )(compro|comprar|comprarte|comprarle|quiero comprar|me llevo|llevo|dame|deme)( |$)/,
+  venta: /(^| )(vendo|vender|venderte|venderle|te vendo|le vendo)( |$)/,
+  pago: /^(pago|le pago|te pago|pagar|pagarle|pagarte|pagale)( |$)/,
 });
 
-const t42De = (amp) => amp?.combate ?? t42json;
-const escenaDef = (contenido, id) => (contenido.escenas ?? []).find((e) => e.id === id) ?? null;
-export const esUrbana = (contenido, id) => ESCENAS_URBANAS.includes(escenaDef(contenido, id)?.categoria);
-const nombreEscena = (contenido, id) => escenaDef(contenido, id)?.nombre ?? 'algún lado';
-
-const ATAQUE_TEXTO = /(^| )(le pego|lo golpeo|la golpeo|golpeo a|le doy una pina|le tiro una pina|le pego una pina|ataco|lo ataco|la ataco|atacar a|lo empujo|la empujo|empujo a|lo pateo|la pateo|le pateo|lo apunalo|le clavo|saco el cuchillo|saco la daga|saco mi arma|saco el arma|desenfundo|me defiendo|me le tiro encima|lo agarro a pinas|le rompo la cara|lo cago a pinas)( |$)/;
-export const iniciaCombate = (texto) => { const n = normalizar(texto); return ATAQUE_TEXTO.test(n) && !/(^| )(palabras|acusacion|argumentos|discusion|en el juicio|puerta|mesa|pared|piedra|carro|cajon|barril|arbol)( |$)/.test(n); };
-const BUSCA = /(^| )(provoco|lo provoco|insulto|lo insulto|la insulto|imbecil|idiota|me meto en (el|un) callejon|callejon|fisgoneo|husmeo|me meto donde no|busco pelea|busco problemas)( |$)/;
-export const buscaProblemas = (texto) => BUSCA.test(normalizar(texto));
-
-/** Rival a partir de un NPC presente: rasgos derivados de valores.json (Darío = guardia de t42). */
-export function rivalDeNpc(npc, amp) {
-  const v = amp?.valores?.[npc.id] ?? valoresJson.valores?.[npc.id] ?? {};
-  const T = t42De(amp);
-  if (npc.id === 'dario_guardia' && T.rivales.guardia_honesto) return { ...structuredClone(T.rivales.guardia_honesto), nombre: npc.nombre.split(' ')[0], propio: true, numero: [1, 1] };
-  const c = (x) => Math.max(0, Math.min(3, x));
-  return {
-    nombre: npc.nombre.split(' ')[0], propio: true, clase: 'humano',
-    rasgos: { habilidad: 1, fuerza: 1, coraje: c(1 + (v.lealtad ?? 0) - (v.miedo ?? 0)), codicia: c(1 + (v.dinero ?? 0)), piedad: c(1 + (v.lealtad ?? 0)) },
-    arma: 'puño', numero: [1, 1],
-    intenciones: Object.fromEntries(['golpe_rapido', 'empujar', 'amenazar', 'dudar', 'buscar_salida'].map((k) => [k, TEXTOS_COMBATE.intenciones[k]])),
-    aparicion: [], dialogo: [], rinde: TEXTOS_COMBATE.rinde, huye: TEXTOS_COMBATE.huye, muere: TEXTOS_COMBATE.muere,
-  };
-}
-
-/** Rival por escena, franja y disparadores (o null). */
-export function elegirRival(amp, { escena, franja, disparadores = [], rng }) {
-  const T = t42De(amp);
-  const cand = Object.entries(T.rivales).filter(([, r]) => (r.escenas ?? []).includes(escena) && (r.franjas ?? []).includes(franja));
-  if (!cand.length) return null;
-  const peso = ([, r]) => 1 + 2 * (r.disparadores ?? []).filter((d) => disparadores.includes(d)).length;
-  const total = cand.reduce((s, c) => s + peso(c), 0);
-  let x = rng() * total;
-  for (const c of cand) { x -= peso(c); if (x <= 0) return c[0]; }
-  return cand.at(-1)[0];
-}
-
-/** Probabilidad de encuentro del turno (combate.json.disparo). */
-export function probEncuentro({ urbana, camino, franja, atencion, busca }) {
-  const d = cfg.disparo;
-  if (busca) return d.busca_problemas;
-  const noche = franja === 'noche' || franja === 'madrugada';
-  if (noche && camino) return d.noche_camino;
-  if (noche && urbana && atencion > 0) return d.noche_ciudad_exhibido;
-  if (!noche && atencion > 0) return d.exhibido_dia;
-  return d.base;
-}
-
-/** Contexto del combate para el motor. */
-function ctxCombate({ contenido, estado, amp, rivalId, rival, numero, npcId = null }) {
-  const presentes = npcsPresentes(estado, contenido);
-  const escena = estado.jugador.escenaId;
-  const franja = franjaDe(estado.reloj.hora);
-  const arma = (estado.inventario ?? []).map((x) => (contenido.objetos ?? []).find((o) => o.id === x.objetoId)).find((o) => o?.tipo === 'arma');
-  const comida = (estado.inventario ?? []).some((x) => (contenido.objetos ?? []).find((o) => o.id === x.objetoId)?.tipo === 'consumible');
-  // Entorno: focos de la escena con clase objeto/lugar (FOCOS_ESCENAS), los activos primero.
-  const activos = new Set((estado.ext?.focos ?? []).map((f) => f.id));
-  const focos = Object.entries(amp?.focos?.defs ?? {})
-    .filter(([id, f]) => ['objeto', 'lugar'].includes(f.clase) && (FOCOS_ESCENAS[id] ?? []).includes(escena))
-    .sort(([a], [b]) => Number(activos.has(b)) - Number(activos.has(a)))
-    .map(([, f]) => f.alias?.[0]).filter(Boolean).map((n) => `${/a$/.test(n.split(' ')[0]) ? 'la' : 'el'} ${n}`);
-  const salidaId = escenaDef(contenido, escena)?.salidas?.[0];
-  return {
-    rivalId, rival, numero, npcId, escena,
-    estadoJugador: estado.ext?.salud?.estado ?? 'ileso',
-    armaJugador: arma ? `${arma.nombre.toLowerCase().startsWith('el ') || arma.nombre.toLowerCase().startsWith('la ') ? '' : 'el '}${arma.nombre.toLowerCase()}` : null,
-    practica: estado.ext?.practica ?? 0, semilla: `${estado.ext?.semillaBase ?? 0}:${estado.reloj.dia}:${estado.reloj.hora}:${rivalId}`,
-    testigos: presentes.filter((p) => p.id !== npcId).length > 0, ciudadDia: esUrbana(contenido, escena) && !['noche', 'madrugada'].includes(franja),
-    entorno: focos.length ? focos.slice(0, 2) : (esUrbana(contenido, escena) ? ['un puesto', 'unos cajones'] : ['una piedra', 'unas ramas']),
-    comida, objeto: 'la bolsa', salida: salidaId ? nombreEscena(contenido, salidaId) : null,
-  };
-}
-
-/** Línea de una lista sin repetir en la ventana, rellenada. */
-function linea(lista, v, rng) {
-  const l = (lista ?? []).map((t) => rellenar(t, v));
-  if (!l.length) return '';
-  const libres = sinRepetir(l);
-  const t = libres[Math.floor(rng() * libres.length)];
-  return t.charAt(0).toUpperCase() + t.slice(1);
-}
-
-/** Texto de los eventos de una ronda. */
-export function narrarEventos(sub, amp, { contenido, extra = {} } = {}) {
-  const T = t42De(amp);
-  const def = sub.npcId ? rivalDeNpc((contenido.npcs ?? []).find((n) => n.id === sub.npcId) ?? { id: sub.npcId, nombre: sub.rival.nombre }, amp) : T.rivales[sub.rivalId];
-  const rivalTxt = def?.propio ? def.nombre : conArticulo(sub.rival.nombre);
-  const v = { rival: rivalTxt, arma: sub.armaJugador, arma_rival: `su ${sub.rival.arma}`, ...extra };
-  const rng = derivar(sub.semilla, `narrar:${sub.ronda}`);
-  const partes = [];
-  for (const e of sub.eventos ?? []) {
-    let t = '';
-    if (e.clave === 'eleccion') t = e.texto;
-    else if (e.clave === 'aparicion') t = linea(def?.aparicion?.length ? def.aparicion : [], v, rng);
-    else if (e.clave === 'intencion') t = linea(def?.intenciones?.[e.intencion] ?? TEXTOS_COMBATE.intenciones[e.intencion] ?? [], v, rng);
-    else if (e.clave === 'dialogo') t = linea(def?.dialogo ?? [], v, rng);
-    else if (e.clave === 'elige') t = linea(TEXTOS_COMBATE.elige, v, rng);
-    else if (e.clave.startsWith('rival.')) { const k = e.clave.slice(6); t = linea(def?.[k]?.length ? def[k] : (def?.huye ?? TEXTOS_COMBATE.huye), v, rng); }
-    else { let x = T; for (const p of e.clave.split('.')) x = x?.[p]; t = linea(Array.isArray(x) ? x : [], v, rng); }
-    if (t && !/\{\w+\}/.test(t)) partes.push(t);
-  }
-  return partes.join(' ');
-}
-
-const turnoTexto = (estado, texto, ext) => ({
-  tipo: 'foco', estado: { ...estado, reformulacionPendiente: false }, intencionId: null, texto,
-  foco: { id: null, verbo: 'combate' }, extFocos: ext,
-});
-
-/** Abre un combate en el estado (sin narrar): devuelve { estado, sub }. */
-export function abrirCombate({ amp, contenido, estado, rivalId, npcId = null, rng }) {
-  const T = t42De(amp);
-  const npc = npcId ? (contenido.npcs ?? []).find((n) => n.id === npcId) : null;
-  const rival = npc ? rivalDeNpc(npc, amp) : T.rivales[rivalId];
-  const [a, b] = rival.numero ?? [1, 1];
-  const numero = a + Math.floor(rng() * (b - a + 1));
-  const e = abrirSistema(estado, 'combate', ctxCombate({ contenido, estado, amp, rivalId: npc ? `npc:${npcId}` : rivalId, rival, numero, npcId }));
-  return { estado: e, sub: e.ext.sistema.sub };
-}
-
-/** Turno de texto con ampliado: ronda de combate activo o inicio de combate contra un NPC presente. null → sigue. */
-export function turnoDeCombate({ amp, contenido, partida, texto }) {
-  const s = sistemaActivo(partida);
-  if (s?.id === 'combate') {
-    const r = turnoSistema(partida, { tipo: 'texto', texto }, () => 0, { contenido, amp });
-    const narr = narrarEventos(r.sub, amp, { contenido });
-    if (!r.terminado) return turnoTexto({ ...r.estado, ext: partida.ext }, narr, { sistema: r.estado.ext.sistema });
-    const fin = aplicarDesenlace({ amp, contenido, estado: { ...r.estado, ext: partida.ext }, sub: r.sub });
-    return turnoTexto(fin.estado, [narr, fin.texto].filter(Boolean).join(' '), { sistema: null, ...fin.ext });
-  }
-  if (s) return null;
-  // Y7: frente al ladrón (o pidiendo pistas).
-  const rb = turnoDeRobo({ amp, contenido, partida, texto });
-  if (rb?.pelear) {
-    const rng = derivar(partida.ext?.semillaBase ?? 0, `combate:robo:${rb.pelear.id}`);
-    const { estado, sub } = abrirCombate({ amp, contenido, estado: partida, rivalId: rb.pelear.rivalId, rng });
-    const sistema = { ...estado.ext.sistema, sub: { ...sub, roboId: rb.pelear.id } };
-    return turnoTexto({ ...estado, ext: partida.ext }, narrarEventos({ ...sub, eventos: sub.eventos.filter((e) => e.clave !== 'aparicion') }, amp, { contenido }), { sistema, roboEncontrado: null });
-  }
-  if (rb) return turnoTexto(rb.estado, rb.texto, rb.ext);
-  if (!iniciaCombate(texto)) return null;
+/** Intención económica de una frase (o null). */
+export function leerEconomia(texto) {
   const n = normalizar(texto);
-  const presentes = npcsPresentes(partida, contenido).filter((p) => !(partida.ext?.npcsMuertos ?? []).includes(p.id));
-  const objetivo = presentes.find((p) => n.includes(normalizar(p.nombre.split(' ')[0])) || (p.alias ?? []).some((a) => new RegExp(`(^| )${normalizar(a)}( |$)`).test(n))) ?? (/(^| )(lo|la|le) /.test(n) || /me defiendo|saco/.test(n) ? presentes[0] : null);
-  if (!objetivo) return null;
-  const rng = derivar(partida.ext?.semillaBase ?? 0, `combate:npc:${partida.reloj.dia}:${partida.reloj.hora}`);
-  const { estado, sub } = abrirCombate({ amp, contenido, estado: partida, npcId: objetivo.id, rng });
-  const relacion = { ...estado.npcs, [objetivo.id]: { ...estado.npcs[objetivo.id], relacion: -2 } };
-  const ley = hechoDeLey(partida, contenido, { verbo: 'atacó', npcId: objetivo.id, testigos: sub.testigos });
-  const narr = narrarEventos({ ...sub, eventos: sub.eventos.filter((e) => e.clave !== 'aparicion') }, amp, { contenido });
-  return turnoTexto({ ...estado, npcs: relacion, ext: partida.ext }, narr, { sistema: estado.ext.sistema, ...ley });
+  if (!n) return null;
+  const producto = productoEn(n);
+  if (RE.precio.test(n)) return producto ? { tipo: 'precio', producto } : null;
+  if (RE.venta.test(n)) return { tipo: 'venta', n };
+  if (RE.compra.test(n)) return producto ? { tipo: 'compra', producto } : null;
+  if (RE.pago.test(n)) return { tipo: 'pago', producto };
+  return null;
 }
 
-/** Encuentro al final de un turno fuera de combate. Devuelve { ext, texto } (sin cambios si no hay encuentro). */
-export function encuentroDelTurno({ amp, contenido, estado, ext, texto = '' }) {
-  if (!amp || ext?.sistema || ext?.muerto) return { ext, texto: '' };
-  const escena = estado.jugador.escenaId;
-  const franja = franjaDe(estado.reloj.hora);
-  const cat = escenaDef(contenido, escena)?.categoria;
-  const busca = buscaProblemas(texto);
-  const atencion = ext?.atencion_ladrones?.valor ?? 0;
-  const deuda = Object.keys(ext?.hechosSistema ?? {}).some((k) => k.startsWith('rumor_incumplido:'));
-  let p = probEncuentro({ urbana: ESCENAS_URBANAS.includes(cat), camino: cat === 'camino', franja, atencion, busca });
-  const rng = derivar(ext?.semillaBase ?? 0, `combate:encuentro:${ext?.turno ?? 0}:${estado.reloj.dia}:${estado.reloj.hora}`);
-  if (rng() >= p) return { ext, texto: '' };
-  const disparadores = [...(atencion > 0 ? ['exhibir'] : []), ...(['noche', 'madrugada'].includes(franja) ? ['noche'] : []), ...(busca ? ['callejon', 'provocar', 'insulto'] : []), ...(deuda ? ['deuda'] : [])];
-  let rivalId = null;
-  // Rivales que nacen de hechos.
-  if (deuda && esUrbana(contenido, escena) && rng() < 0.5) rivalId = 'maton_cobrador';
-  if (busca && /insult|imbecil|idiota/.test(normalizar(texto)) && rng() < 0.5) rivalId = 'duelista';
-  if ((ext?.ley?.buscado?.[escena] ?? 0) > 0 && esUrbana(contenido, escena) && rng() < 0.5) rivalId = 'guardia_honesto';
-  rivalId ??= elegirRival(amp, { escena, franja, disparadores, rng });
-  if (!rivalId || !t42De(amp).rivales[rivalId]) return { ext, texto: '' };
-  const conExt = { ...estado, ext };
-  const { estado: e, sub } = abrirCombate({ amp, contenido, estado: conExt, rivalId, rng });
-  const T = t42De(amp);
-  const disparo = busca ? linea(T.disparo?.busca_problemas, {}, rng) : '';
-  return { ext: { ...ext, sistema: e.ext.sistema }, texto: [disparo, narrarEventos(sub, amp, { contenido })].filter(Boolean).join(' ') };
+/** Contexto de precio para un vendedor en la escena actual. */
+export function ctxPrecio({ amp, contenido, partida, vendedor }) {
+  const escenaDef = (contenido.escenas ?? []).find((x) => x.id === partida.jugador.escenaId);
+  return {
+    semillaBase: partida.ext?.semillaBase ?? 0,
+    dia: partida.reloj.dia,
+    vendedor: vendedor ?? 'nadie',
+    clima: partida.ext?.clima ?? 'despejado',
+    estacion: estacionDe(partida.reloj.dia),
+    festividad: amp ? festividadActiva(amp.festividades, amp.calendario, { dia: partida.reloj.dia, escena: escenaDef }) : null,
+    relacion: vendedor ? partida.npcs[vendedor]?.relacion ?? 0 : undefined,
+    eventosActivos: partida.eventosActivos,
+    contenido,
+  };
 }
 
-// ---- Y5: desenlaces, muerte y crónica ----
-// A APROBAR (prov): frases de la crónica y avisos de partida cerrada.
-export const TEXTOS_CRONICA = Object.freeze({
-  prov: true,
-  hechos: { ayudar: 'haber ayudado a {npc}', atacar: 'haber peleado con {npc}', mato: 'la muerte de {npc}', trabajo: 'trabajar para {npc}', deuda: 'una deuda sin pagar con {npc}', nada: 'andar sin rumbo por {lugar}' },
-  causa: { muerte: 'a manos de {rival}' },
-  cerrada: ['Tu crónica terminó. Escribí «nueva partida» para empezar otra.'],
-  nueva: ['Empieza otra crónica.'],
+/** Vendedor presente de un producto: el suyo si está; si el producto no tiene dueño, el primer presente. */
+export function vendedorDe(producto, presentes) {
+  const v = PRODUCTOS[producto]?.vendedores;
+  if (Array.isArray(v)) return presentes.find((p) => v.includes(p.id))?.id ?? null;
+  return presentes[0]?.id ?? null;
+}
+
+export const nombreNpc = (contenido, id) => (contenido.npcs ?? []).find((n) => n.id === id)?.nombre.split(' ')[0] ?? 'alguien';
+
+/** Cobra un monto: null si no alcanza (el dinero nunca queda negativo). */
+export function cobrar(partida, monto) {
+  const total = totalBronce(partida.jugador);
+  if (!Number.isFinite(monto) || monto < 0 || total < monto) return null;
+  return { ...partida, jugador: conTotal(partida.jugador, total - monto) };
+}
+export const acreditar = (partida, monto) => ({ ...partida, jugador: conTotal(partida.jugador, totalBronce(partida.jugador) + Math.max(0, Math.round(monto) || 0)) });
+
+const conObjeto = (partida, contenido, objetoId) => {
+  const o = objetoId ? (contenido.objetos ?? []).find((x) => x.id === objetoId) : null;
+  return o ? { ...partida, inventario: [...(partida.inventario ?? []), { objetoId: o.id, usosRestantes: o.usos ?? 1 }] } : partida;
+};
+
+const turnoTexto = (partida, texto, economia, extra = {}) => ({
+  tipo: 'foco', estado: { ...partida, reformulacionPendiente: false }, intencionId: null, texto,
+  foco: { id: null, verbo: 'economia' }, extFocos: { economia, ...extra },
 });
-const totalB = (j) => (j?.bronce ?? 0) + (j?.plata ?? 0) * 100;
-const conTotalB = (j, t) => ({ ...j, bronce: Math.max(0, t) % 100, plata: Math.floor(Math.max(0, t) / 100) });
-const mayusTras = (t) => t.replace(/(^|[.!?]\s+)([a-záéíóúñ])/g, (m, a, b) => a + b.toUpperCase());
 
-/** Robo: el rival se lleva dinero (y con codicia 3, un objeto con precio). Crea el registro del ladrón (Y7). */
-export function robar(estado, sub, contenido, rng) {
-  const cod = sub.rival.rasgos.codicia ?? 1;
-  const frac = cod >= 3 ? 1 : cod === 2 ? 0.75 : 0.5;
-  const total = totalB(estado.jugador);
-  const monto = Math.floor(total * frac);
-  let inventario = estado.inventario ?? [];
-  const objetos = [];
-  if (cod >= 3) {
-    const i = inventario.findIndex((x) => (contenido.objetos ?? []).find((o) => o.id === x.objetoId)?.precio);
-    if (i >= 0) { objetos.push(inventario[i].objetoId); inventario = inventario.filter((_, j) => j !== i); }
-  }
-  const robo = { id: `robo_${estado.reloj.dia}_${sub.rivalId}_${Math.floor(rng() * 1e6)}`, rivalId: sub.rivalId, nombre: sub.rival.nombre, escenaBase: sub.escena, monto, objetos, dia: estado.reloj.dia, hora: estado.reloj.hora, estado: 'activo', pistas: 0 };
-  return { estado: { ...estado, jugador: conTotalB(estado.jugador, total - monto), inventario }, robo };
+/** Turno económico (ampliado). null → sigue el flujo normal. */
+// Texto de cada sistema según `sub.ultimo` (los módulos no escriben texto: solo eligen la clave).
+export const TEXTO_SISTEMA = {
+  regateo(sub, { L, contenido }) {
+    const npc = nombreNpc(contenido, sub.npc);
+    const v = { npc, monto: formatoAcuerdo(sub), producto: sub.nombre };
+    const t41 = (k) => L(`regateo.${sub.npc}.${k}`, v);
+    switch (sub.ultimo) {
+      case 'abre': return `${L('regateo_abre', v)} ${L('cifra', { ...v, monto: formatoMonto(sub.actual) })} ${L('regateo_opciones', v)}`;
+      case 'acepta': {
+        if (sub.trueque) { const o = (contenido.objetos ?? []).find((x) => x.id === sub.trueque); return `${t41('acepta')} ${L('trueque', { ...v, objeto: o ? o.nombre.toLowerCase() : 'eso' })}`; }
+        return `${t41('acepta')} ${L('compra', v)}`;
+      }
+      case 'rechaza': return t41('rechaza');
+      case 'contraoferta': return `${t41('contraoferta')} ${L('cifra', { ...v, monto: formatoMonto(sub.actual) })}`;
+      case 'sale': return L('regateo_sale', v);
+      case 'sin_dinero': return L('pagos.sin_dinero', v);
+      case 'pago_mas': return `${L('regateo_pago_mas', v)} ${L('compra', v)}`;
+      case 'trueque_no': return L('regateo_trueque_no', v);
+      default: return L('regateo_opciones', v);
+    }
+  },
+  trabajo(sub, { L, contenido }) {
+    const npc = nombreNpc(contenido, sub.npc);
+    const t41 = (k) => L(`trabajos.${sub.trabajo}.${k}`, { npc });
+    const extra = sub.evento === 'contratiempo' ? ` ${L('trabajo_contratiempo', { npc })}` : sub.evento === 'rumor' ? ` ${L('trabajo_rumor', { npc })}` : '';
+    switch (sub.ultimo) {
+      case 'oferta': return `${t41('oferta')} ${L('trabajo_pregunta', { npc })}`;
+      case 'rechaza': return L('trabajo_rechaza', { npc });
+      case 'durante': return `${t41('durante')}${extra}`;
+      case 'abandona': return L('trabajo_abandona', { npc });
+      case 'fin': return [extra.trim(), t41('fin'), L('trabajo_paga', { npc, monto: formatoMonto(sub.jornal) })].filter(Boolean).join(' ');
+      default: return L('trabajo_sigue', { npc });
+    }
+  },
+};
+
+function turnoConSistema({ amp, contenido, partida, texto, eco, L, abrir = null }) {
+  const base = abrir ? abrirSistema(partida, abrir.id, abrir.ctx) : partida;
+  const r = abrir && !abrir.procesar
+    ? { id: abrir.id, sub: base.ext.sistema.sub, estado: base, terminado: false }
+    : turnoSistema(base, { tipo: 'texto', texto }, () => 0, { contenido, amp });
+  const t = TEXTO_SISTEMA[r.id]?.(r.sub, { L, contenido, amp, partida }) ?? '';
+  const estado = { ...r.estado, ext: partida.ext };
+  return turnoTexto(estado, t, eco, { sistema: r.terminado ? null : r.estado.ext.sistema, hechosSistema: r.estado.ext?.hechosSistema ?? null });
 }
 
-/** Crónica final (t42.cronica) con días, 2–3 hechos pesados, 1–2 NPC con mayor relación, lugar y causa. */
-export function cronicaFinal({ amp, contenido, estado, lugar, causa, rng }) {
-  const C = t42De(amp).cronica ?? {};
-  const nom = (id) => (contenido.npcs ?? []).find((n) => n.id === id)?.nombre.split(' ')[0] ?? id;
-  const H = TEXTOS_CRONICA.hechos;
-  const pesados = [];
-  for (const id of estado.ext?.npcsMuertos ?? []) pesados.push(H.mato.replace('{npc}', nom(id)));
-  for (const k of Object.keys(estado.ext?.hechosSistema ?? {})) {
-    const [tipo, npc] = k.split(':');
-    if (tipo === 'rumor_incumplido') pesados.push(H.deuda.replace('{npc}', nom(npc)));
-    if (tipo === 'trabajo') pesados.push(H.trabajo.replace('{npc}', nom(npc)));
-  }
-  for (const h of estado.ext?.hechos ?? []) if (h?.npc && ['ayudar', 'atacar', 'presionar'].includes(h.verbo)) pesados.push((h.verbo === 'ayudar' ? H.ayudar : H.atacar).replace('{npc}', nom(h.npc)));
-  const unicos = [...new Set(pesados)].slice(0, 3);
-  if (!unicos.length) unicos.push(H.nada.replace('{lugar}', lugar));
-  const top = Object.entries(estado.npcs ?? {}).filter(([id]) => !(estado.ext?.npcsMuertos ?? []).includes(id)).sort((a, b) => (b[1].relacion ?? 0) - (a[1].relacion ?? 0)).slice(0, (estado.npcs && Object.keys(estado.npcs).length > 1) ? 2 : 1);
-  const dias = estado.reloj.dia;
-  const lugarInicial = nombreEscena(contenido, contenido.reglas?.escenaInicial);
-  const l = (k, v) => linea(C[k] ?? [], v, rng);
-  const partes = [l('inicio', { lugar_inicial: lugarInicial }), l('dias', { dias }), ...unicos.slice(0, 2 + Math.floor(rng() * 2)).map((h) => l('hechos', { hecho: h })), ...top.slice(0, 1 + Math.floor(rng() * 2)).map(([id]) => l('npc', { npc: nom(id) })), l('final', { lugar, causa }), l('cierre', {})];
-  return mayusTras(partes.filter(Boolean).join(' '));
-}
-
-// ---- Y8: ganchos de ley (el sistema completo es de la fase 10) ----
-/** Hecho de ley: «atacó/mató en {escena}» con testigos → marca `buscado` por escena (+1 atacar, +2 matar). Devuelve { ley }. */
-export function hechoDeLey(estado, contenido, { verbo, npcId = null, testigos = false, escena = null }) {
-  const esc = escena ?? estado.jugador.escenaId;
-  const ley = structuredClone(estado.ext?.ley ?? {});
-  ley.hechos = [...(ley.hechos ?? []), { verbo, npc: npcId, escena: esc, dia: estado.reloj.dia, testigos: !!testigos }].slice(-30);
-  if (testigos && esUrbana(contenido, esc)) ley.buscado = { ...(ley.buscado ?? {}), [esc]: Math.min(5, (ley.buscado?.[esc] ?? 0) + (verbo === 'mató' ? 2 : 1)) };
-  return { ley };
-}
-
-/** Aplica el desenlace del combate. Devuelve { estado, texto, ext (claves a fusionar en ext) }. */
-export function aplicarDesenlace({ amp, contenido, estado, sub }) {
-  const T = t42De(amp);
-  const rng = derivar(sub.semilla, 'desenlace');
-  const rivalTxt = sub.rival.propio ? sub.rival.nombre : conArticulo(sub.rival.nombre);
-  const L = (clave, v = {}) => { let x = T; for (const p of clave.split('.')) x = x?.[p]; return linea(Array.isArray(x) ? x : [], { rival: rivalTxt, ...v }, rng); };
-  let e = estado;
-  const ext = { practica: (estado.ext?.practica ?? 0) + 1, ultimoCombate: { rival: sub.rivalId, fin: sub.fin, dia: estado.reloj.dia } };
-  const textos = [];
-  const lugar = nombreEscena(contenido, estado.jugador.escenaId);
-  const robos = [...(estado.ext?.robos ?? [])];
-  let saludEstado = EJ[Math.min(sub.estadoJugador, 3)];
-
-  if (sub.fin === 'muerte') {
-    const causa = TEXTOS_CRONICA.causa.muerte.replace('{rival}', rivalTxt);
-    ext.muerto = { dia: estado.reloj.dia, escena: estado.jugador.escenaId, causa };
-    textos.push(cronicaFinal({ amp, contenido, estado, lugar, causa, rng }));
-    ext.salud = { estado: 'muerto', dia: estado.reloj.dia };
-    return { estado: e, texto: textos.join('\n\n'), ext };
-  }
-  if (sub.fin === 'robado' || (sub.fin === 'inconsciente' && (sub.rival.rasgos.codicia ?? 0) >= 2 && sub.rival.clase !== 'animal')) {
-    const r = robar(e, sub, contenido, rng);
-    e = r.estado;
-    if (r.robo.monto > 0 || r.robo.objetos.length) robos.push(r.robo);
-  }
-  if (sub.fin === 'negociado') {
-    const t = totalB(e.jugador); const pago = Math.ceil(t * 0.3);
-    e = { ...e, jugador: conTotalB(e.jugador, t - pago) };
-  }
-  if (sub.fin === 'inconsciente') {
-    const horas = 2 + Math.floor(rng() * 7);
-    const salidas = escenaDef(contenido, e.jugador.escenaId)?.salidas ?? [];
-    const destino = rng() < 0.5 || !salidas.length ? e.jugador.escenaId : salidas[Math.floor(rng() * salidas.length)];
-    e = { ...e, reloj: avanzar(e.reloj, horas), jugador: { ...e.jugador, escenaId: destino } };
-    textos.push(L('desenlaces.despertar', { lugar: nombreEscena(contenido, destino) }));
-    saludEstado = 'grave';
-  }
-  if (sub.fin === 'huida_exitosa') {
-    const salidas = escenaDef(contenido, e.jugador.escenaId)?.salidas ?? [];
-    if (salidas.length) e = { ...e, jugador: { ...e.jugador, escenaId: salidas[Math.floor(rng() * salidas.length)] } };
-  }
-  if (sub.fin === 'victoria') {
-    const lista = (T.desenlaces?.victoria ?? []).filter((t) => sub.rivalMuerto || !/no se mueve/.test(t));
-    textos.push(linea(lista, { rival: rivalTxt }, rng));
-    if (sub.rivalMuerto && sub.npcId) {
-      ext.npcsMuertos = [...new Set([...(estado.ext?.npcsMuertos ?? []), sub.npcId])];
-      ext.hechosSistema = { ...(estado.ext?.hechosSistema ?? {}), [`mato:${sub.npcId}`]: estado.reloj.dia };
-      Object.assign(ext, hechoDeLey(estado, contenido, { verbo: 'mató', npcId: sub.npcId, testigos: sub.testigos, escena: sub.escena }));
+/** X6: responder un cobro, cobrar un favor, fiado y pagar con información. null si la frase no es de favores. */
+function favoresDeTurno({ amp, contenido, partida, n, texto, eco, L, presentes }) {
+  const ids = presentes.map((p) => p.id);
+  const favores = partida.ext?.favores ?? [];
+  const dia = partida.reloj.dia;
+  const nom = (id) => nombreNpc(contenido, id);
+  const cambia = (lista, f, estado) => lista.map((x) => (x === f ? { ...x, estado } : x));
+  const cobrando = favores.find((f) => f.estado === 'cobrando' && f.deudor === 'jugador' && ids.includes(f.npc));
+  if (cobrando) {
+    const resp = respuestaCobro(texto);
+    if (resp === 'saldar') {
+      const e = aplicarEfectosSistema(partida, [{ tipo: 'reloj', horas: 2 }]);
+      return turnoTexto(e, `${L('favor_cumple')} ${L('favores.saldado', { npc: nom(cobrando.npc) })}`, eco, { favores: cambia(favores, cobrando, 'saldado') });
+    }
+    if (resp === 'negar') {
+      const e = aplicarEfectosSistema(partida, [{ tipo: 'relacion', npc: cobrando.npc, delta: -1 }]);
+      return turnoTexto(e, L('favores.incumplido', { npc: nom(cobrando.npc) }), eco, { favores: cambia(favores, cobrando, 'incumplido'), hechosSistema: { ...(partida.ext?.hechosSistema ?? {}), [`rumor_incumplido:${cobrando.npc}`]: dia } });
     }
   }
-  if (['magullado', 'herido', 'grave'].includes(saludEstado) && sub.fin !== 'inconsciente') { if (saludEstado !== 'magullado') textos.push(L('desenlaces.herido')); }
-  if (saludEstado !== 'ileso') ext.salud = { ...(estado.ext?.salud ?? {}), estado: saludEstado, dia: e.reloj.dia };
-  // Y7: ganarle al ladrón devuelve lo que queda del botín.
-  if (sub.roboId && sub.fin === 'victoria') {
-    const r = robos.find((x) => x.id === sub.roboId && x.estado === 'activo');
-    if (r) {
-      const queda = recuperable(r, e.reloj.dia);
-      e = { ...e, jugador: conTotalB(e.jugador, totalB(e.jugador) + queda), inventario: [...(e.inventario ?? []), ...(r.objetos ?? []).map((o) => ({ objetoId: o, usosRestantes: 1 }))] };
-      robos.splice(robos.indexOf(r), 1, { ...r, estado: 'recuperado' });
-      textos.push(linea(TEXTOS_ROBO.recupera, { monto: (queda / 100 >= 1 ? `${Math.floor(queda / 100)} de plata${queda % 100 ? ` y ${queda % 100} de bronce` : ''}` : `${queda} de bronce`) }, rng));
-    }
+  if (pideCobrar(n)) {
+    const f = favores.find((x) => x.deudor === 'npc' && x.estado === 'pendiente' && ids.includes(x.npc));
+    if (!f) return turnoTexto(partida, L('favor_nadie'), eco);
+    return turnoTexto(partida, L('favores.saldado', { npc: nom(f.npc) }), { ...eco, descuentos: { ...(eco.descuentos ?? {}), [f.npc]: DESCUENTO_INFO } }, { favores: cambia(favores, f, 'saldado') });
   }
-  if (JSON.stringify(robos) !== JSON.stringify(estado.ext?.robos ?? [])) ext.robos = robos;
-  return { estado: e, texto: textos.filter(Boolean).join(' '), ext };
+  if (pideFiado(n) && eco.ultimo && ids.includes(eco.ultimo.vendedor)) {
+    const { producto, vendedor } = eco.ultimo;
+    if ((partida.npcs[vendedor]?.relacion ?? 0) < 1) return turnoTexto(partida, L('fiado_no', { npc: nom(vendedor) }), eco);
+    const e = conObjeto(partida, contenido, PRODUCTOS[producto].objetoId);
+    const resto = { ...eco }; delete resto.ultimo;
+    return turnoTexto(e, L('fiado', { npc: nom(vendedor), producto: PRODUCTOS[producto].nombre }), resto, { favores: nuevoFavor(favores, { npc: vendedor, deudor: 'jugador', motivo: `fiado:${producto}`, dia }) });
+  }
+  if (cuentaInfo(n)) {
+    const destino = presentes.find((p) => n.includes(normalizar(p.nombre.split(' ')[0])) || (p.alias ?? []).some((a) => new RegExp(`(^| )${normalizar(a)}( |$)`).test(n)))?.id ?? ids[0];
+    if (!destino) return null;
+    const info = infoEnFrase(n, { estado: partida, contenido });
+    if (!info) return turnoTexto(partida, L('info_nada', { npc: nom(destino) }), eco);
+    const { vale, sabia } = lineasInformacion(amp);
+    const contadas = eco.contadas ?? {};
+    const pick = (l, prov) => (l.length ? elegirDe(l, { npc: nom(destino) }) : L(prov, { npc: nom(destino) }));
+    if (yaLoSabe(destino, info, contadas)) return turnoTexto(partida, pick(sabia, 'info_sabia'), eco);
+    const eco2 = { ...eco, contadas: { ...contadas, [destino]: [...(contadas[destino] ?? []), info.id] } };
+    if (curiosidad(amp, destino) >= 1) return turnoTexto(partida, pick(vale, 'info_vale'), eco2, { favores: nuevoFavor(favores, { npc: destino, deudor: 'npc', motivo: `info:${info.id}`, dia }) });
+    eco2.descuentos = { ...(eco.descuentos ?? {}), [destino]: DESCUENTO_INFO };
+    return turnoTexto(partida, pick(vale, 'info_vale'), eco2);
+  }
+  return null;
 }
 
-/** Partida cerrada por muerte: solo se acepta «nueva partida». */
-export const partidaCerrada = (estado) => !!estado?.ext?.muerto;
-export const pideNuevaPartida = (texto) => /^(nueva partida|empezar de nuevo|otra partida)$/.test(normalizar(texto ?? ''));
-export { EJ, CFG };
+/** Tick de economía de cada turno con ampliado: favores nuevos por ayudar, cobros, incumplidos y deudas vencidas. */
+// X7: escenas concurridas donde mostrar o pagar ≥ 1 de plata llama la atención (supuesto).
+export const ESCENAS_CONCURRIDAS = Object.freeze(['escena_mercado_circular', 'escena_plaza_cambistas', 'escena_taberna_lareth', 'escena_puente_aduana']);
+export const UMBRAL_EXHIBIR = 100;
+export const MAX_ATENCION = 5;
+const muestraDinero = (n) => /(^| )(muestro|enseno|saco|cuento|agito) (la bolsa|mi bolsa|las monedas|mis monedas|el dinero|mi dinero|la plata|mi plata)( |$)/.test(n);
+
+/** Marca `atencion_ladrones` { valor, dia }: decae 1 por día. Fase 9 (combate) la leerá para robos y emboscadas. */
+export function atencionDecaida(a, dia) {
+  if (!a || !Number.isFinite(a.valor)) return { valor: 0, dia };
+  return { valor: Math.max(0, a.valor - Math.max(0, dia - a.dia)), dia };
+}
+
+export function tickEconomia({ amp, contenido, turno, estado, ext, antes = null, texto = '' }) {
+  let favores = ext?.favores ?? [];
+  const lineas = [];
+  const dia = estado.reloj.dia;
+  const presentes = npcsPresentes(estado, contenido).map((p) => p.id);
+  const L = (clave, v) => elegirLinea(amp, clave, v, (ext?.turno ?? 0) + clave.length);
+  const a = turno?.accion;
+  if (turno?.tipo === 'accion' && a?.verbo === 'ayudar' && a.resultado !== 'fallo' && a.parametros?.npcId) {
+    const antes = favores;
+    favores = nuevoFavor(favores, { npc: a.parametros.npcId, deudor: 'npc', motivo: 'ayuda', dia });
+    if (favores !== antes) lineas.push(L('favores.pide', { npc: nombreNpc(contenido, a.parametros.npcId) }));
+  }
+  const r = avanzarFavores(favores, { dia, presentes, semillaBase: ext?.semillaBase ?? 0 });
+  for (const l of r.lineas) lineas.push(L(l.clave, { npc: nombreNpc(contenido, l.npc) }));
+  // X7: exhibir dinero.
+  let atencion = atencionDecaida(ext?.atencion_ladrones, dia);
+  const pagado = antes ? totalBronce(antes.jugador) - totalBronce(estado.jugador) : 0;
+  const muestra = muestraDinero(normalizar(texto)) && totalBronce(estado.jugador) >= UMBRAL_EXHIBIR;
+  if ((pagado >= UMBRAL_EXHIBIR || muestra) && ESCENAS_CONCURRIDAS.includes(estado.jugador.escenaId)) {
+    atencion = { valor: Math.min(MAX_ATENCION, atencion.valor + 1), dia };
+    lineas.push(L('pagos.exhibir', {}));
+  }
+  // `sin_dinero` de t41 en lugar del texto genérico de una compra del contenido que no alcanza.
+  const sinDinero = turno?.accion?.motivo === 'sin_dinero' ? L('pagos.sin_dinero', {}) : null;
+  const nuevoEstado = r.relacion.length ? aplicarEfectosSistema(estado, r.relacion.map((x) => ({ tipo: 'relacion', ...x }))) : estado;
+  const hechos = Object.keys(r.hechos).length ? { hechosSistema: { ...(ext?.hechosSistema ?? {}), ...r.hechos } } : {};
+  const cambio = r.favores !== (ext?.favores ?? []) && JSON.stringify(r.favores) !== JSON.stringify(ext?.favores ?? []);
+  const conAtencion = atencion.valor > 0 || ext?.atencion_ladrones ? { atencion_ladrones: atencion } : {};
+  return { estado: nuevoEstado, ext: cambio || Object.keys(hechos).length || Object.keys(conAtencion).length ? { ...ext, favores: r.favores, ...hechos, ...conAtencion } : ext, lineas: lineas.filter(Boolean), sinDinero };
+}
+
+export function turnoDeEconomia({ amp, contenido, partida, texto }) {
+  const presentes = npcsPresentes(partida, contenido);
+  const eco = { ...(partida.ext?.economia ?? {}) };
+  const sal = (s) => (amp?.economia?.semilla ?? 0) + (partida.ext?.turno ?? 0) + s;
+  const L = (clave, valores = {}) => elegirLinea(amp, clave, valores, sal(clave.length));
+  if (sistemaActivo(partida)) return turnoConSistema({ amp, contenido, partida, texto, eco, L });
+  const n = normalizar(texto);
+  const fav = favoresDeTurno({ amp, contenido, partida, n, texto, eco, L, presentes });
+  if (fav) return fav;
+  if (abreRegateo(n)) {
+    const producto = productoEn(n) ?? eco.ultimo?.producto ?? null;
+    if (!producto) return turnoTexto(partida, L('pago_que'), eco);
+    const vendedor = vendedorDe(producto, presentes);
+    if (!vendedor) return turnoTexto(partida, L('nadie'), eco);
+    const precio = precioDe(producto, { ...ctxPrecio({ amp, contenido, partida, vendedor }), objetoId: PRODUCTOS[producto].objetoId, categoria: PRODUCTOS[producto].categoria ?? 'consumible' });
+    const ctx = { npc: vendedor, producto, objetoId: PRODUCTOS[producto].objetoId ?? null, nombre: PRODUCTOS[producto].nombre, escena: partida.jugador.escenaId, precio, rasgoDinero: rasgoDinero(amp, vendedor), relacion: partida.npcs[vendedor]?.relacion ?? 0 };
+    return turnoConSistema({ amp, contenido, partida, texto, eco, L, abrir: { id: 'regateo', ctx, procesar: /\d/.test(n) } });
+  }
+  if (pideTrabajo(n)) {
+    const t = trabajoEn(amp, partida.jugador.escenaId, presentes);
+    if (!t) return turnoTexto(partida, presentes.length ? L('trabajo_nada', { npc: nombreNpc(contenido, presentes[0].id) }) : L('nadie'), eco);
+    const hechos = partida.ext?.hechosSistema ?? {};
+    if (hechos[`trabajo:${t.npc}`] === partida.reloj.dia) return turnoTexto(partida, L('trabajo_hecho', { npc: nombreNpc(contenido, t.npc) }), eco);
+    // Fase 9 (Y6): herido → paga ×0,7; grave → no se acepta.
+    const salud = partida.ext?.salud?.estado;
+    if (salud === 'grave') return turnoTexto(partida, L('trabajo_grave', { npc: nombreNpc(contenido, t.npc) }), eco);
+    const ctx = { trabajo: t.id, npc: t.npc, escena: partida.jugador.escenaId, dia: partida.reloj.dia, semillaBase: partida.ext?.semillaBase ?? 0, factorSalud: salud === 'herido' ? 0.7 : 1 };
+    return turnoConSistema({ amp, contenido, partida, texto, eco, L, abrir: { id: 'trabajo', ctx } });
+  }
+  const lec = leerEconomia(texto);
+  if (!lec) return null;
+
+  if (lec.tipo === 'venta') {
+    const inv = partida.inventario ?? [];
+    const item = inv.find((x) => {
+      const o = (contenido.objetos ?? []).find((y) => y.id === x.objetoId);
+      return o && normalizar(o.nombre).split(' ').some((w) => w.length > 3 && lec.n.includes(w));
+    });
+    if (!item) return turnoTexto(partida, L('venta_nada'), eco);
+    const comprador = presentes[0]?.id ?? null;
+    if (!comprador) return turnoTexto(partida, L('nadie'), eco);
+    const o = contenido.objetos.find((y) => y.id === item.objetoId);
+    const monto = Math.floor((aBronce(o.precio) ?? 0) / 2);
+    if (monto <= 0) return turnoTexto(partida, L('venta_no', { npc: nombreNpc(contenido, comprador) }), eco);
+    const i = partida.inventario.indexOf(item);
+    const sin = { ...partida, inventario: partida.inventario.filter((_, j) => j !== i) };
+    return turnoTexto(acreditar(sin, monto), L('venta', { npc: nombreNpc(contenido, comprador), monto: formatoMonto(monto) }), eco);
+  }
+
+  const producto = lec.producto ?? eco.ultimo?.producto ?? null;
+  if (!producto) return turnoTexto(partida, L('pago_que'), eco);
+  const vendedor = vendedorDe(producto, presentes);
+  if (!vendedor) return turnoTexto(partida, L('nadie'), eco);
+  const precio = precioDe(producto, { ...ctxPrecio({ amp, contenido, partida, vendedor }), objetoId: PRODUCTOS[producto].objetoId, categoria: PRODUCTOS[producto].categoria ?? 'consumible' });
+  const npc = nombreNpc(contenido, vendedor);
+  eco.ultimo = { producto, vendedor, precio, dia: partida.reloj.dia };
+  if (lec.tipo === 'precio') return turnoTexto(partida, L('precio', { npc, monto: formatoMonto(precio), producto: PRODUCTOS[producto].nombre }), eco);
+
+  // compra o pago (con el descuento ganado con información o un favor saldado, una vez)
+  const desc = eco.descuentos?.[vendedor] ?? 0;
+  const final$ = desc > 0 ? Math.max(1, Math.ceil(precio * (1 - desc))) : precio;
+  const pagado = cobrar(partida, final$);
+  if (!pagado) return turnoTexto(partida, L('sin_dinero', { npc }), eco);
+  delete eco.ultimo;
+  if (desc > 0) { eco.descuentos = { ...eco.descuentos }; delete eco.descuentos[vendedor]; }
+  const final = conObjeto(pagado, contenido, PRODUCTOS[producto].objetoId);
+  return turnoTexto(final, L('compra', { npc, monto: formatoMonto(final$), producto: PRODUCTOS[producto].nombre }), eco);
+}
+
+/** Fase 8 (corpus): intención económica de una frase, en la forma del medidor de comprensión ({ accion, objetivo? }). */
+export function intencionEconomica(texto) {
+  const n = normalizar(texto);
+  if (!n) return null;
+  if (pideFiado(n)) return { accion: 'fiado' };
+  if (pideCobrar(n)) return { accion: 'cobrar_favor' };
+  if (cuentaInfo(n)) return { accion: 'informar' };
+  if (/(^| )(muestro|enseno|saco|cuento|agito) (la bolsa|mi bolsa|las monedas|mis monedas|el dinero|mi dinero|la plata|mi plata)( |$)/.test(n)) return { accion: 'exhibir' };
+  if (abreRegateo(n)) { const p = productoEn(n); return { accion: 'regatear', ...(p ? { objetivo: p } : {}) }; }
+  if (pideTrabajo(n)) return { accion: 'trabajo' };
+  const l = leerEconomia(texto);
+  return l ? { accion: l.tipo, ...(l.producto ? { objetivo: l.producto } : {}) } : null;
+}

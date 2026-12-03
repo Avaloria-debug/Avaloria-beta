@@ -1,0 +1,285 @@
+{
+  "tanda": "t43",
+  "estado": "a_aprobar",
+  "nota": "P1 · Ancla de lugar y hora. Tras un desmayo o un descanso: luz, ruido u olor de la hora nueva. Voseo, una cosa concreta por frase, sin nombres propios.",
+  "anclas": {
+    "escena_mercado_circular": {
+      "madrugada": [
+        "Los hornos comunales ya largan humo y huele a pan antes de que haya quien lo compre.",
+        "Entre los puestos vacíos solo se mueve un carro de harina; las ruedas suenan sobre el empedrado.",
+        "Los toldos cuelgan flojos de rocío y alguien arrastra cajones en la oscuridad."
+      ],
+      "manana": [
+        "Los puestos ya están armados y el pregón de uno se pisa con el del vecino.",
+        "Huele a pan recién sacado y a fruta golpeada; el sol da de lado en los toldos.",
+        "El círculo de puestos late de gente que pasa cargada de canastas sin mirarte."
+      ],
+      "tarde": [
+        "El sol cae sobre los toldos y el aire espeso huele a fruta pasada y a cuero.",
+        "Los puesteros regatean a los gritos; un chico corre entre las piernas con un pan robado.",
+        "Pasado el mediodía, el empedrado quema y la gente va y viene sin ganas."
+      ],
+      "noche": [
+        "Levantan los puestos: tablas que se apilan, lonas que se enrollan, un perro husmeando restos.",
+        "Quedan faroles sueltos y olor a pan frío; alguien barre cáscaras con desgano.",
+        "El círculo se vacía; suena un candado y alguien cuenta monedas en voz baja."
+      ]
+    },
+    "escena_archivo_real": {
+      "madrugada": [
+        "Piedra fría y un patio a oscuras; una sola lámpara al fondo del pasillo apenas alcanza.",
+        "Huele a tinta seca y a humedad; en algún estante se acomoda un papel.",
+        "Ningún copista a la vista; el patio abierto deja entrar un cielo todavía negro."
+      ],
+      "manana": [
+        "La luz entra al patio y cae en cuadros sobre las mesas; las plumas raspan sin pausa.",
+        "Huele a tinta y a piedra tibia; un copista tose y se disculpa en voz baja.",
+        "Las columnas del patio dan sombra larga y alguien arrastra un cajón de pergaminos."
+      ],
+      "tarde": [
+        "El polvo flota dorado en el patio y un copista estira la espalda junto a un tomo abierto.",
+        "La piedra guarda el calor de la tarde; huele a cera y a papel tibio.",
+        "Una pluma sin limpiar y un tintero a medias: el trabajo sigue aunque falte quien lo haga."
+      ],
+      "noche": [
+        "El patio es un pozo azul y la lámpara del pasillo estira las columnas.",
+        "Huele a cera quemada; cada copia de cada documento duerme en su estante.",
+        "Silencio de piedra; un llavero tintinea lejos y se detiene."
+      ]
+    },
+    "escena_plaza_cambistas": {
+      "madrugada": [
+        "Las mesas de cambio están tapadas con paños y la fuente suena sola en la plaza dormida.",
+        "Un sereno cruza con su farol; el frío huele a metal mojado.",
+        "Cada mesa tiene su cadena y su candado; alguien duerme sentado contra la fuente."
+      ],
+      "manana": [
+        "Las balanzas de los cambistas tintinean y las monedas suenan sobre la madera.",
+        "Arman las mesas de préstamo; un cambista pule una pesa con la manga.",
+        "La fuente escupe agua clara y el sol arranca destellos de las bandejas de monedas."
+      ],
+      "tarde": [
+        "El calor sube de las losas y los cambistas discuten por una moneda gastada.",
+        "Hay cola en una mesa y silencio en otra; huele a sudor y a cobre.",
+        "Una pesa cae al suelo y todos se agachan a mirar, ninguno por la pesa."
+      ],
+      "noche": [
+        "Cierran las mesas una a una; el golpe de los cofres se oye en toda la plaza.",
+        "Quedan faroles y sombras largas; la fuente suena más fuerte sin la gente.",
+        "Alguien cuenta monedas en voz baja bajo un farol y se calla cuando pasás."
+      ]
+    },
+    "escena_taberna_lareth": {
+      "madrugada": [
+        "Todavía hay ruido: dados, risas gastadas y un fuego que ya no alcanza a calentar.",
+        "Huele a cerveza derramada y a leña mojada; el piso pega bajo las botas.",
+        "Una cabeza dormida sobre una mesa y un jarro vacío que rueda cuando alguien pasa."
+      ],
+      "manana": [
+        "La taberna está cerrada a medias: piso pegajoso, sillas patas arriba y olor a cerveza rancia.",
+        "Entra luz sucia por una rendija y no hay un alma, salvo alguien que friega con desgano.",
+        "Silencio de resaca; la ceniza del fuego sigue tibia y las moscas ya llegaron."
+      ],
+      "tarde": [
+        "La taberna despierta de a poco: encienden las lámparas y alguien parte leña.",
+        "Huele a sopa y a madera mojada; los primeros parroquianos eligen su rincón de siempre.",
+        "Un barril rueda hasta su lugar y el piso vibra; falta poco para que abran de verdad."
+      ],
+      "noche": [
+        "La taberna está a pleno: jarros que chocan, gritos y el humo pegado al techo.",
+        "Huele a cerveza barata y a cuerpos; el fuego salta y alguien canta desafinado.",
+        "Los dados ruedan en una mesa y alguien maldice; el ruido te llega como un golpe en la cabeza."
+      ]
+    },
+    "escena_biblioteca_publica": {
+      "madrugada": [
+        "Las mesas largas están desiertas y huele a papel y a cera apagada; solo crujen las vigas.",
+        "Una vela olvidada se consume sobre un atlas abierto y nadie la vigila.",
+        "Oscuridad con olor a cuero viejo; una gota cae en alguna parte, a intervalos."
+      ],
+      "manana": [
+        "La luz entra pareja sobre las mesas largas y los lectores pasan las hojas con cuidado.",
+        "Huele a papel y a polvo tibio; alguien pide silencio con un dedo en los labios.",
+        "Un carrito de libros chirría entre los estantes y alguien lo hace callar."
+      ],
+      "tarde": [
+        "La luz baja amarilla sobre los atlas abiertos y un lector cabecea con la mejilla en la mano.",
+        "Hay olor a tinta y a cuero; se oyen pasos que intentan no sonar.",
+        "El polvo gira en un rayo de sol y, a lo lejos, alguien cierra un libro con cuidado."
+      ],
+      "noche": [
+        "Quedan lámparas en las mesas largas y un círculo de luz sobre un mapa extendido.",
+        "Huele a aceite de lámpara; los estantes altos se pierden en la oscuridad.",
+        "Alguien apila libros para cerrar y el silencio vuelve más grande que antes."
+      ]
+    },
+    "escena_aula_cartografia": {
+      "madrugada": [
+        "Mapas extendidos en la penumbra, con las esquinas sujetas por piedras; huele a tiza y a frío.",
+        "El pizarrón es una mancha gris y en alguna parte gotea un caño.",
+        "Nadie en el aula; una regla olvidada brilla sobre una mesa."
+      ],
+      "manana": [
+        "La tiza chilla en el pizarrón y los alumnos copian costas con la lengua entre los dientes.",
+        "Huele a tiza y a papel; el sol cae sobre un mapa grande y le come los colores.",
+        "Se oyen compases y murmullos; alguien borra un río y lo vuelve a dibujar."
+      ],
+      "tarde": [
+        "Polvo de tiza en el aire tibio; los mapas ya tienen manchas de dedos y de té.",
+        "El aula se vacía de a poco y quedan tinteros destapados y migas sobre un mapa.",
+        "El sol da en el pizarrón y se ve cada borrón de lo que ya se enseñó."
+      ],
+      "noche": [
+        "El aula está a oscuras salvo por una lámpara; los mapas arrollados se apoyan en la pared como lanzas.",
+        "Huele a tiza vieja y a aceite; las ventanas dejan pasar el frío.",
+        "Un compás abierto sobre un mapa, como si alguien fuera a volver enseguida."
+      ]
+    },
+    "escena_camino_norte": {
+      "madrugada": [
+        "Camino de tierra bajo un cielo negro; se oyen grillos y, lejos, la rueda de una carreta.",
+        "El rocío moja los setos del borde y el aire huele a tierra fría.",
+        "Ni un farol; solo el crujir de la grava y un perro ladrando en una finca lejana."
+      ],
+      "manana": [
+        "El sol sale entre los setos y el camino humea de rocío; pasa una carreta de heno.",
+        "Huele a heno y a bosta; un cochero saluda sin mirar.",
+        "Hay barro fresco en las huellas de los carros y pájaros discutiendo en el cerco."
+      ],
+      "tarde": [
+        "El polvo del camino se pega a la garganta y una carreta chirría rumbo a la ciudad.",
+        "El sol pega fuerte; el seto da una sombra corta y huele a heno seco.",
+        "Una mula rebuzna y otra contesta; el viento arrastra olor a campo caliente."
+      ],
+      "noche": [
+        "El camino es una cinta pálida entre setos negros; un carro lejano mueve un farolito.",
+        "Huele a tierra y a humo de leña de alguna finca; el frío sube del suelo.",
+        "Los grillos callan cuando pasan pasos y vuelven apenas te quedás quieto."
+      ]
+    },
+    "escena_camino_este": {
+      "madrugada": [
+        "Un muro de piedra baja, helado al tacto, marca el camino en la oscuridad.",
+        "Se oye agua correr a lo lejos y el viento mueve algo suelto contra el muro.",
+        "Frío de piedra y cielo sin luz; ni una carreta, solo tus propios pasos."
+      ],
+      "manana": [
+        "El sol calienta el muro de piedra y las lagartijas se pierden entre sus grietas.",
+        "Un arriero pasa tirando de su mula; huele a cuero y a tierra mojada.",
+        "El camino sube y baja entre campos; el viento trae olor a agua de río."
+      ],
+      "tarde": [
+        "La ruta brilla de polvo claro y el muro de piedra devuelve el calor de las horas.",
+        "Pasan viajeros con las mochilas pesadas; uno pasa una cantimplora sin hablar.",
+        "Huele a piedra caliente y a hierba seca; a lo lejos, un poste torcido marca el cruce."
+      ],
+      "noche": [
+        "El muro de piedra es una raya oscura a un costado y el viento silba en sus grietas.",
+        "Un farol de carro se aleja a saltos y el camino vuelve a cerrarse en negro.",
+        "Hace frío de piedra; del otro lado del muro, un animal se mueve entre los matorrales."
+      ]
+    },
+    "escena_camino_sur": {
+      "madrugada": [
+        "Matorrales y rocas bajo un cielo negro; en las colinas aúlla algo, lejos y sin apuro.",
+        "Una oveja bala en la oscuridad y un cencerro le contesta; huele a lana mojada.",
+        "El camino sube entre piedras sueltas y el viento trae humo de un fogón apagado."
+      ],
+      "manana": [
+        "Cencerros en la ladera y olor a lana húmeda; un rebaño cruza el camino sin apuro.",
+        "El sol calienta las rocas y los matorrales sueltan olor a hierba resinosa.",
+        "Una brisa fresca baja de las colinas; en una roca alta, un pájaro vigila el camino."
+      ],
+      "tarde": [
+        "Las colinas tiemblan de calor y el polvo se pega a la lana de un rebaño que pasa.",
+        "Huele a tomillo seco y a estiércol; las rocas queman al apoyar la mano.",
+        "Un perro pastor te sigue con la mirada, sin ladrar, desde lo alto de una roca."
+      ],
+      "noche": [
+        "El camino entre las rocas es sombra sobre sombra; arde un fogón lejano en la ladera.",
+        "El aire huele a humo de leña y a ovejas; algo se mueve entre los matorrales.",
+        "Se oyen cencerros apagados y, más arriba, un aullido más cerca de lo que debería."
+      ]
+    },
+    "escena_lago_espejos": {
+      "madrugada": [
+        "El lago es un espejo negro con estrellas adentro; solo un chapoteo suave rompe el silencio.",
+        "La niebla se arrastra por los juncos y huele a agua fría y a barro.",
+        "Un bote cruje contra su estaca; el cielo duplicado en el agua no deja ver dónde termina el lago."
+      ],
+      "manana": [
+        "El agua refleja un cielo pálido sin una arruga; una garza espera inmóvil entre los juncos.",
+        "Se oyen remos lejanos y gritos de aves en la isla; huele a agua dulce y a pescado.",
+        "El sol dibuja anillos donde saltan los peces y la orilla está tibia bajo los juncos."
+      ],
+      "tarde": [
+        "El lago brilla como vidrio y la isla del centro tiembla en el calor.",
+        "Los juncos zumban de insectos y el bote atado cabecea sin viento.",
+        "Una bandada cruza el cielo y su reflejo cruza el agua al mismo tiempo."
+      ],
+      "noche": [
+        "El agua devuelve un cielo entero de estrellas y el bote se mece sin ruido.",
+        "El aire huele a barro frío; en la isla, las aves se acomodan con un rumor de alas.",
+        "Un farol lejano sobre el agua, sin bote a la vista, y el silencio de todos los juncos."
+      ]
+    },
+    "escena_puente_aduana": {
+      "madrugada": [
+        "La barrera está baja y cerrada con cadena; el río corre debajo y un farol alumbra la caseta.",
+        "El guardia de turno bosteza junto a un brasero casi apagado; huele a humo y a hierro frío.",
+        "El agua golpea los pilares del puente y suena como alguien que camina."
+      ],
+      "manana": [
+        "La barrera sube y baja con un chirrido; una fila corta espera con los papeles en la mano.",
+        "Huele a humo de brasero y a río; la caseta tiene un cartel de tarifas manchado de dedos.",
+        "Revisan un carro, otro espera; el guardia golpea el techo con la palma y lo deja pasar."
+      ],
+      "tarde": [
+        "El sol pega en la caseta y el guardia se refresca con un balde; pasa un mercader apurado.",
+        "Fila larga, papeles arrugados, y la barrera se atasca cada dos carros.",
+        "El río corre bajo el puente con un rumor tranquilo y huele a piedra mojada."
+      ],
+      "noche": [
+        "Un farol alumbra la barrera; los guardias se pasan una taza y el río suena grande en la oscuridad.",
+        "La caseta tiene luz y sombras que se mueven; alguien discute en voz baja por unos papeles.",
+        "De noche el puente huele a humo y a agua helada; nadie cruza y nadie se anima."
+      ]
+    },
+    "escena_cruce_colinas": {
+      "madrugada": [
+        "El cruce es una cruz de sombra entre las colinas y el viento mueve los pastos con un susurro.",
+        "Rocas grandes recortadas contra un cielo gris; el sendero lateral se pierde sin dejar rastro.",
+        "Hace frío de altura; en algún lado cruje una rama y no pasa nada más."
+      ],
+      "manana": [
+        "La luz llega de costado y alarga las sombras de las rocas; huele a pasto mojado.",
+        "Un peregrino con bordón sube por el sendero principal y el lateral sigue vacío.",
+        "El viento trae olor a tierra y a flor seca; abajo, el camino parece una cuerda floja."
+      ],
+      "tarde": [
+        "Las colinas queman de sol y el pasto cruje bajo los pies; a lo lejos humea una fogata de pastores.",
+        "Las rocas grandes dan sombra corta; el sendero lateral muestra huellas viejas y ninguna nueva.",
+        "El aire huele a tomillo seco y a polvo; un halcón da vueltas sobre el cruce."
+      ],
+      "noche": [
+        "El cruce se pierde en la oscuridad y la sombra de las rocas parece moverse con el viento.",
+        "Hace frío de altura y huele a humo de fogata; alguien tose lejos, por el sendero lateral.",
+        "Una fogata a medio apagar al pie de una roca; las brasas todavía tienen forma."
+      ]
+    }
+  },
+  "lapso": {
+    "corto": [
+      "Fue poco tiempo: la luz casi no cambió.",
+      "Fue un rato corto; nada se movió de lugar."
+    ],
+    "medio": [
+      "Pasaron horas: la luz ya no es la de antes y las piernas se durmieron.",
+      "Perdiste la cuenta de las horas; el aire cambió y el cuerpo quedó quieto."
+    ],
+    "largo": [
+      "Pasó mucho tiempo: casi una jornada, por cómo cambió la luz.",
+      "Fue media jornada o más; todo se acomodó distinto a tu alrededor."
+    ]
+  }
+}

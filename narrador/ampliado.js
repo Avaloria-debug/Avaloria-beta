@@ -7,7 +7,7 @@ import { hechosDe, UMBRALES } from './seleccion.js';
 import { expandir, aplicarGenero } from './gramatica.js';
 import { climaEn, mensajeAmbiental } from './ambiente.js';
 import { npcsPresentes } from './turno.js';
-import { valoresDeAccion, aperturaDe } from './narracion.js';
+import { valoresDeAccion, aperturaDe, formatearOpciones } from './narracion.js';
 import { resolverPlantillas } from './contenido.js';
 import { elegir } from './seleccion.js';
 import { ajustarTension, ajustarObjetivo, elegirPorSaliencia, NIVEL_CATEGORIA } from './eventos.js';
@@ -24,8 +24,11 @@ import { estacionDe, festividadActiva } from './calendario.js';
 import { afinidadAccion } from './etiquetasVerbos.js';
 import { hechosGuardados, registrarHecho, recuerdosDe, lineaDeMemoria } from './hechos.js';
 import { elegirLinea } from './historial.js';
+import { cieloOk } from './cielo.js';
 import { opcionesDeTurno, sugerencias } from './sugerencias.js';
 import { narracionDeEscena } from './narracionEscena.js';
+import { lineaDeCuerpo, PROB_LATIDO, sinDolor } from './cuerpo.js';
+import { densidadEfectiva } from './ritmo.js';
 import { datosFocos, extFocos, detectar, vigentes, lineaDeRegreso, castigoInterrupcion, FAMILIAS } from './focos.js';
 
 const porId = (l, id) => (l ?? []).find((x) => x.id === id);
@@ -73,6 +76,8 @@ export function reformulacionAmpliada({ amp, contenido, turno, ctx, aperturas })
   const lista = nueva && ref[nueva]?.length ? ref[nueva] : [...(contenido.plantillas.reformulacion?.[turno.motivo] ?? []), ...(ref[turno.motivo] ?? [])];
   if (!lista.length || (!(nueva && ref[nueva]?.length) && !(ref[turno.motivo]?.length))) return null;
   const valores = { nombres: (turno.datos?.nombres ?? []).filter((x) => typeof x === 'string').map((x) => nombreVisible(x, contenido, ctx.ext)).join(', ') };
+  // D7: destino_ambiguo trae {opciones} (la misma lista que arma el v3).
+  if (Array.isArray(turno.datos?.opciones)) valores.opciones = formatearOpciones(turno.datos.opciones);
   return elegir(lista, ctx.hechos(), { rng: ctx.rng('reformulacion'), aperturas: (aperturas ?? []).slice(0, -1), aperturaDe, completar: (t) => completarAmp(ctx.expandirTexto(t), valores) });
 }
 
@@ -346,12 +351,13 @@ export function narrarEventos({ amp, contenido, antes, despues, ext, ctx }) {
   const ahora = new Set((despues.eventosActivos ?? []).map(clave));
   const nuevos = (despues.eventosActivos ?? []).filter((a) => a.escenaId === esc && !previos.has(clave(a)));
   const hechos = ctx.hechos();
+  const cielo = { clima: climaEn(ext.semillaBase, despues.reloj, amp.guia?.umbrales?.clima_cambia_cada_horas), hora: despues.reloj?.hora ?? null };
   const cand = [];
   for (const a of nuevos) {
     const def = porId(contenido.eventos, a.id);
     for (const v of amp.eventos?.[a.id] ?? []) {
       const n = normalizar(v);
-      if (n && cumple(n.c, hechos)) cand.push({ clave: n.t, texto: n.t, especificidad: especificidad(n), nivel: NIVEL_CATEGORIA[def?.categoria] ?? 3, ev: clave(a) });
+      if (n && cumple(n.c, hechos) && cieloOk(n.t, cielo)) cand.push({ clave: n.t, texto: n.t, especificidad: especificidad(n), nivel: NIVEL_CATEGORIA[def?.categoria] ?? 3, ev: clave(a) });
     }
   }
   let texto = null;
@@ -400,6 +406,8 @@ export function aplicarAmpliado({ amp, contenido, antes, despues, turno, texto, 
   ext.clima = climaEn(ext.semillaBase, despues.reloj, amp.guia?.umbrales?.clima_cambia_cada_horas);
   const ctx = contexto({ amp, contenido, despues, turno, ext });
   const partes = [texto];
+  const lugar = []; // P4: bloque «lugar» (llegada, ambiente); `partes` es la acción y `gente` la actividad de NPC y el cuerpo.
+  const gente = [];
   // P17: "diario" (texto exacto) muestra el diario en lugar de la respuesta.
   if (amp.diario && typeof entrada?.texto === 'string' && normalizarTexto(entrada.texto) === 'diario') {
     const d = textoDiario(ext.diario, { amp, contenido, rng: ctx.rng('diario') });
@@ -454,7 +462,7 @@ export function aplicarAmpliado({ amp, contenido, antes, despues, turno, texto, 
     if (cons) partes.push(cons);
     // S1: el evento va como línea de mundo aparte, al final (nunca entre la respuesta y su cierre).
     mundo = narrarEventos({ amp, contenido, antes, despues, ext, ctx });
-    const unico = ext.ultimoAmbiente === ext.turno - 1 ? null : unicoDisponible(amp.unicos, ctx.hechos(), ext.unicasUsadas);
+    const unico = ext.ultimoAmbiente === ext.turno - 1 ? null : unicoDisponible((amp.unicos ?? []).filter((u) => cieloOk(u.t, { clima: ext.clima, hora: despues.reloj?.hora })), ctx.hechos(), ext.unicasUsadas);
     if (unico) {
       ext.unicasUsadas.push(unico.id);
       ext.ultimoAmbiente = ext.turno;
@@ -471,17 +479,29 @@ export function aplicarAmpliado({ amp, contenido, antes, despues, turno, texto, 
     const ampAmb = extraAmb.length ? { ...amp, ambiente: { ...amp.ambiente, [esc]: [...(amp.ambiente?.[esc] ?? []), ...extraAmb] } } : amp;
     if (amp.narracion) {
       // W4 (t39): llegada en capas, transición, ambiente cada 2–3 turnos y cierre; reemplaza al ambiente por probabilidad.
-      const n = narracionDeEscena({ amp: ampAmb, contenido, antes, despues, ext, turno, densidad, rng: ctx.rng('narracion'), hayEvento: Boolean(mundo), presentes });
+      // P4: primera llegada a un lugar = momento clave (más rica); la misma intención 3 veces seguidas = repetida (un nivel menos).
+      const primera = antes.jugador.escenaId !== esc ? (ext.visitas?.[esc] ?? 1) <= 1 : (ext.turno ?? 0) <= 1;
+      const momento = primera ? 'clave' : (ext.repeticion?.n ?? 0) >= 3 ? 'repetida' : 'comun';
+      const n = narracionDeEscena({ amp: ampAmb, contenido, antes, despues, ext, turno, densidad: densidadEfectiva(densidad, momento), rng: ctx.rng('narracion'), hayEvento: Boolean(mundo), presentes });
       ext = n.ext;
       if (n.previas.length) partes.unshift(...n.previas.map((t) => ctx.expandirTexto(t)));
-      partes.push(...n.posteriores.map((t) => ctx.expandirTexto(t)));
+      lugar.push(...n.posteriores.map((t) => ctx.expandirTexto(t)));
+      gente.push(...n.gente.map((t) => ctx.expandirTexto(t)));
     } else {
       const amb = mensajeAmbiental({ ext, amp: ampAmb, hechos: hAmb, escenaId: despues.jugador.escenaId, presentes, npcTurno: ctx.npcId, rng: ctx.rng('ambiente') });
       if (amb) {
         ext = amb.ext;
-        partes.push(ctx.expandirTexto(amb.texto));
+        lugar.push(ctx.expandirTexto(amb.texto));
       }
     }
+  }
+  // C5: curandero, medicina o descanso terminan los latidos (salud ileso/magullado, o curada del todo este turno).
+  if (ext.herida && (sinDolor(ext.salud) || (!ext.salud && antes.ext?.salud && antes.ext.salud.estado !== 'muerto'))) { delete ext.herida; delete ext.ultimoLatido; }
+  // P3: latido de la herida (1 de cada ~3 turnos, nunca dos seguidos) mientras dure el dolor; no toca la curación.
+  if (amp.cuerpo && ext?.herida && !ext.sistema && (ext.turno ?? 0) - (ext.ultimoLatido ?? -9) >= 2) {
+    const rc = ctx.rng('cuerpo');
+    const dolor = rc() < PROB_LATIDO ? lineaDeCuerpo({ amp, ext, dia: despues.reloj.dia, tipo: 'latido', rng: rc }) : null;
+    if (dolor) { gente.push(ctx.expandirTexto(dolor)); ext.ultimoLatido = ext.turno ?? 0; }
   }
   // P16: objetivos que avanzan solos; los hechos del jugador los impulsan o frenan.
   if (amp.objetivos && Object.keys(amp.objetivos).length) {
@@ -515,9 +535,12 @@ export function aplicarAmpliado({ amp, contenido, antes, despues, turno, texto, 
     const d = castigoInterrupcion(ext, npc, amp.valores);
     if (d) ext.afinidad[npc] = Math.round(((ext.afinidad[npc] ?? 0) + d) * 100) / 100;
   }
-  let salida = [...partes, sugerenciaFinal].filter(Boolean).join(' ');
+  // P4: un párrafo por bloque: acción / lugar / gente (la UI ya dibuja los \n\n); la sugerencia cierra la acción.
+  let salida = [[...partes, sugerenciaFinal], lugar, gente].map((b) => b.filter(Boolean).join(' ')).filter(Boolean).join('\n\n');
   if (antepuesta) salida = `${antepuesta} ${salida}`;
   if (mundo) salida = `${salida}\n\n${mundo}`;
   cerrarFocos(salida);
-  return { texto: salida, aperturas, ext };
+  // C1: bloques por separado (la IA estilista solo toca «lugar»).
+  const bloques = { accion: [...partes, sugerenciaFinal].filter(Boolean).join(' '), lugar: lugar.filter(Boolean).join(' '), gente: gente.filter(Boolean).join(' ') };
+  return { texto: salida, aperturas, ext, bloques };
 }

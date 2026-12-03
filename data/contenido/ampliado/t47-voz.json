@@ -1,0 +1,11 @@
+{
+  "tanda": "t47",
+  "estado": "a_aprobar",
+  "nota": "P5 · Ejemplos de voz para la IA local estilista (2 párrafos). A APROBAR: el autor reemplaza por su prosa; sin nombres propios para que el modelo no los copie.",
+  "voz": {
+    "ejemplos": [
+      "El mercado te recibe antes de que lo veas: pan caliente, cuero, fruta que ya empezó a ceder. Los toldos filtran un sol bajo y espeso; alguien regatea a los gritos y otro, más lejos, finge no escuchar. Pisás un empedrado húmedo y sentís en las suelas todo lo que se arrastró por acá desde el alba.",
+      "Volvés de a poco, como quien sube de un pozo. Primero el frío de la piedra bajo la mejilla, después el gusto a hierro y un zumbido que no cede. La luz cambió: no es la de antes. Algo te late por dentro, sordo y terco, y en alguna parte alguien barre como si nada hubiera pasado."
+    ]
+  }
+}

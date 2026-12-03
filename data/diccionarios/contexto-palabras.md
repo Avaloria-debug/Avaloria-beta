@@ -79,7 +79,7 @@ usar | usar un objeto | intencion_usar | siempre
 usar | usar sobre alguien | intencion_usar | social
 mirar | mirar con atención | intencion_observar | siempre
 mirar | mirar de cerca | intencion_examinar | siempre
-mirar | mirar alrededor | intencion_explorar | tranquilo
+mirar | mirar alrededor | intencion_observar | tranquilo
 ver | ver qué pasa | intencion_observar | siempre
 ver | ver qué hay | intencion_explorar | tranquilo
 ver | ver de cerca | intencion_examinar | siempre

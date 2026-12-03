@@ -1,0 +1,14 @@
+{
+  "tanda": "t50",
+  "estado": "a_aprobar",
+  "nota": "D7 · Tres variantes de destino_ambiguo (se suman a la del v3). Todas llevan {opciones}. Voseo, sin mencionar el cielo.",
+  "plantillas": {
+    "reformulacion": {
+      "destino_ambiguo": [
+        "Desde acá salen varios caminos: {opciones}. ¿Cuál tomás?",
+        "Podés ir por más de un lado: {opciones}. ¿Por cuál?",
+        "Se abren varias rutas: {opciones}. Decime por cuál seguís."
+      ]
+    }
+  }
+}

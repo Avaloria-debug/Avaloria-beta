@@ -22,26 +22,26 @@
 <title>Crónicas de Avaloria</title>
 <style>
 :root{
-  --bg:oklch(0.112 0.012 145);
-  --bg-deep:oklch(0.09 0.01 145);
-  --surface:oklch(0.148 0.015 145);
-  --surface-2:oklch(0.18 0.018 145);
-  --surface-3:oklch(0.22 0.022 145);
-  --ink:oklch(0.78 0.03 92);
-  --ink-soft:oklch(0.63 0.022 92);
-  --ink-faint:oklch(0.47 0.015 100);
-  --line:oklch(0.26 0.02 120);
-  --line-strong:oklch(0.38 0.03 110);
-  --gold:oklch(0.71 0.11 78);
-  --gold-dim:oklch(0.57 0.08 78);
-  --moss:oklch(0.55 0.08 145);
-  --clay:oklch(0.53 0.07 52);
-  --warn:oklch(0.62 0.16 35);
-  --danger:oklch(0.56 0.18 28);
-  --danger-soft:color-mix(in oklab, var(--danger) 46%, var(--ink-soft));
-  --ok:oklch(0.62 0.12 145);
-  --player:oklch(0.70 0.03 235);
-  --player-soft:oklch(0.52 0.02 235);
+  --bg:#030603;
+  --bg-deep:#020302;
+  --surface:#070c07;
+  --surface-2:#0d140d;
+  --surface-3:#141d14;
+  --ink:#beb7a2;
+  --ink-soft:#8e897a;
+  --ink-faint:#5d5b52;
+  --line:#23261b;
+  --line-strong:#434431;
+  --gold:#c7984b;
+  --gold-dim:#91713e;
+  --moss:#537e54;
+  --clay:#8c6045;
+  --warn:#d45b3d;
+  --danger:#c83b32;
+  --danger-soft:#ae6c5b;
+  --ok:#549957;
+  --player:#8da2af;
+  --player-soft:#5e6b73;
   --shadow:0 18px 50px rgba(0,0,0,.32);
   --safe-top:env(safe-area-inset-top,0px);
   --safe-bottom:env(safe-area-inset-bottom,0px);
@@ -53,6 +53,32 @@
   --ease:cubic-bezier(0.16,1,0.3,1);
   --android-width:412px;
   --screen-pad:16px;
+}
+@supports (color: oklch(0 0 0)){
+  :root{
+    --bg:oklch(0.112 0.012 145);
+    --bg-deep:oklch(0.09 0.01 145);
+    --surface:oklch(0.148 0.015 145);
+    --surface-2:oklch(0.18 0.018 145);
+    --surface-3:oklch(0.22 0.022 145);
+    --ink:oklch(0.78 0.03 92);
+    --ink-soft:oklch(0.63 0.022 92);
+    --ink-faint:oklch(0.47 0.015 100);
+    --line:oklch(0.26 0.02 120);
+    --line-strong:oklch(0.38 0.03 110);
+    --gold:oklch(0.71 0.11 78);
+    --gold-dim:oklch(0.57 0.08 78);
+    --moss:oklch(0.55 0.08 145);
+    --clay:oklch(0.53 0.07 52);
+    --warn:oklch(0.62 0.16 35);
+    --danger:oklch(0.56 0.18 28);
+    --ok:oklch(0.62 0.12 145);
+    --player:oklch(0.70 0.03 235);
+    --player-soft:oklch(0.52 0.02 235);
+  }
+}
+@supports (color: color-mix(in oklab, red, blue)){
+  :root{--danger-soft:color-mix(in oklab, var(--danger) 46%, var(--ink-soft))}
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;background:var(--bg);overscroll-behavior:none}
@@ -80,7 +106,7 @@ button,input,textarea,.trait,.quick-btn,.pitem,.icon-btn,.btn{touch-action:manip
 .btn{width:100%;max-width:none;min-height:52px;background:transparent;border:1px solid var(--line-strong);border-radius:0;text-transform:uppercase;letter-spacing:.28em;font-size:.74rem;color:var(--gold);padding:14px 18px;cursor:pointer;transition:background-color .18s var(--ease), border-color .18s var(--ease), color .18s var(--ease), transform .18s var(--ease)}
 .btn:active{background:rgba(139,111,57,.12);transform:translateY(1px);border-color:var(--gold)}
 .btn.secondary{color:var(--ink-soft);border-color:var(--line)}
-.btn.danger{color:var(--danger-soft);border-color:color-mix(in oklab, var(--danger) 52%, var(--line))}
+.btn.danger{color:var(--danger-soft);border-color:#763628;border-color:color-mix(in oklab, var(--danger) 52%, var(--line))}
 .panel-box{width:min(100%, 100%);margin:0 auto;position:relative;z-index:1;border:1px solid var(--line);background:linear-gradient(180deg, rgba(17,22,18,.88), rgba(10,13,10,.95));box-shadow:var(--shadow);padding:24px 16px}
 .panel-title{font-family:var(--font-story);font-size:1.55rem;color:var(--gold);margin-bottom:12px;letter-spacing:.04em;line-height:1.2}
 .panel-copy{font-size:.82rem;line-height:1.9;color:var(--ink-soft);max-width:44ch}
@@ -175,8 +201,8 @@ input[type=range]{flex:1;accent-color:var(--gold);min-height:48px}
 #send-btn:active:not(:disabled){background:rgba(139,111,57,.12)}
 #death-overlay{display:none;position:absolute;inset:0;z-index:80;background:rgba(7,8,7,.92);padding:16px;align-items:center;justify-content:center}
 #death-overlay.open{display:flex}
-.death-box{width:min(100%,520px);border:1px solid color-mix(in oklab, var(--danger) 48%, var(--line));padding:24px 16px;background:linear-gradient(180deg, rgba(27,11,11,.88), rgba(15,8,8,.96));box-shadow:var(--shadow)}
-.death-box h2{font-family:var(--font-story);font-size:1.8rem;color:oklch(0.72 0.06 35);margin-bottom:16px;line-height:1.2}
+.death-box{width:min(100%,520px);border:1px solid #703527;border:1px solid color-mix(in oklab, var(--danger) 48%, var(--line));padding:24px 16px;background:linear-gradient(180deg, rgba(27,11,11,.88), rgba(15,8,8,.96));box-shadow:var(--shadow)}
+.death-box h2{font-family:var(--font-story);font-size:1.8rem;color:#c7988b;color:oklch(0.72 0.06 35);margin-bottom:16px;line-height:1.2}
 .death-box p{font-family:var(--font-story);font-size:1rem;line-height:1.76;color:var(--ink-soft);margin-bottom:14px}
 .death-box .btn{max-width:none;margin-top:10px}
 .hidden{display:none!important}
@@ -435,7 +461,7 @@ input[type=range]{flex:1;accent-color:var(--gold);min-height:48px}
 .quick-btn.tool{min-height:40px;padding:8px 9px;letter-spacing:.08em;font-size:.62rem}
 .quick-btn.active{border-color:var(--gold);color:var(--gold)}
 .quick-btn:disabled{opacity:.4}
-.quick-btn.chip-ia.on{color:var(--ok);border-color:color-mix(in oklab, var(--ok) 50%, var(--line))}
+.quick-btn.chip-ia.on{color:var(--ok);border-color:#3c5c38;border-color:color-mix(in oklab, var(--ok) 50%, var(--line))}
 #input:disabled{opacity:.45}
 select.select{appearance:none;-webkit-appearance:none;color:var(--ink);border-radius:0;background-color:rgba(0,0,0,.12)}
 select.select option{background:#111611;color:#ddd}
@@ -510,7 +536,7 @@ select.select option{background:#111611;color:#ddd}
     <div class="orb"></div>
     <div class="panel-box">
       <h2 class="panel-title">Su nombre entre los caminos</h2>
-      <p class="panel-copy">Elija un nombre y hasta tres rasgos. Lo demás queda bajo la piel: el mundo va a notar sus inclinaciones, usted no va a ver números. Como corresponde.</p>
+      <p class="panel-copy">Elegí un nombre y hasta tres rasgos. Lo demás queda bajo la piel: el mundo va a notar tus inclinaciones, vos no vas a ver números. Como corresponde.</p>
       <div class="field">
         <label class="label" for="char-name">Nombre</label>
         <input class="input" id="char-name" type="text" maxlength="28" placeholder="Nombre del personaje" />
@@ -566,13 +592,13 @@ select.select option{background:#111611;color:#ddd}
     </section>
     <div class="scene-divider ornamental-divider"></div>
 
-    <main id="chat"></main>
+    <main id="chat" role="log" aria-live="polite" aria-relevant="additions" aria-busy="false"></main>
     <div id="quick-actions"></div>
     <div id="verb-row" class="hidden"></div>
     <div id="tool-row"></div>
     <div id="input-wrap">
-      <textarea id="input" rows="2" placeholder="¿Qué hace?"></textarea>
-      <button id="send-btn" disabled><span class="btn-icon" id="send-icon"></span></button>
+      <textarea id="input" rows="2" maxlength="400" placeholder="¿Qué hace?"></textarea>
+      <button id="send-btn" disabled aria-label="Enviar"><span class="btn-icon" id="send-icon"></span></button>
     </div>
     <div class="game-footer">
       <div class="ornamental-divider"></div>
@@ -623,6 +649,16 @@ select.select option{background:#111611;color:#ddd}
         <div class="vol-row"><span class="vol-label">VOL</span><input id="settings-vol-slider" type="range" min="0" max="1" step="0.05" value="0.5" /></div>
         <div class="modal-note">Usa el mismo estado global de audio del juego.</div>
       </div>
+      <div class="modal-section">
+        <div class="modal-section-title">Copia de la partida</div>
+        <div class="modal-copy">Guardá tu partida en un archivo para no perderla si el navegador borra los datos del sitio, o pasala a otro aparato. El archivo no incluye tu clave de Groq.</div>
+        <div class="modal-actions">
+          <button class="btn" id="btn-export-save">Exportar partida</button>
+          <button class="btn secondary" id="btn-import-save">Importar partida</button>
+        </div>
+        <input type="file" id="input-import-save" accept=".json,application/json" hidden />
+        <div class="modal-note" id="partida-msg" role="status" aria-live="polite"></div>
+      </div>
     </div>
   </div>
 
@@ -633,6 +669,17 @@ select.select option{background:#111611;color:#ddd}
       <div class="modal-copy">Saldrás al menú principal. Tu progreso será guardado.</div>
       <div class="modal-actions">
         <button class="btn" id="btn-home-confirm">Continuar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="import-save-modal">
+    <div class="modal-window">
+      <button class="modal-close" id="btn-import-save-close" aria-label="Cerrar">✕</button>
+      <h2 class="modal-title">Importar partida</h2>
+      <div class="modal-copy">Esto reemplaza la partida actual. No se puede deshacer.</div>
+      <div class="modal-actions">
+        <button class="btn danger" id="btn-import-save-confirm">Reemplazar</button>
       </div>
     </div>
   </div>
@@ -717,6 +764,13 @@ select.select option{background:#111611;color:#ddd}
   </div>
 </div>
 <script>
+// <almacen>
+// Único lugar donde el juego toca el almacenamiento del navegador (G7, R5). Con el almacenamiento bloqueado (cookies bloqueadas, modo privado) el acceso
+// lanza SecurityError o QuotaExceededError: estas funciones nunca lanzan. Fuera de estas marcas no puede aparecer `localStorage.` (lo verifica tools/verificar.mjs).
+function almacenLeer(clave){ try{ return window.localStorage.getItem(clave); }catch(err){ return null; } }
+function almacenEscribir(clave, valor){ try{ window.localStorage.setItem(clave, valor); return true; }catch(err){ return false; } }
+function almacenBorrar(clave){ try{ window.localStorage.removeItem(clave); return true; }catch(err){ return false; } }
+// </almacen>
 // Formato de versión: Mayor.Actualización.Parche
 // - Mayor: paso grande de actualización (cambio de alcance, sistemas nuevos importantes)
 // - Actualización: actualización chica (una funcionalidad nueva acotada)
@@ -730,9 +784,6 @@ const STORAGE_KEYS = {
   save: 'avaloriaSaveSlot',
   audio: 'avaloriaAudioPrefs'
 };
-const GROQ_MODEL = 'llama-3.3-70b-versatile';
-const GROQ_ENDPOINT = 'https://api.groq.com/openai/v1/chat/completions';
-const TEST_PROMPT = 'Responda solo con la palabra: listo';
 const SAVE_VERSION = 2;
 const MAX_CHAT_LOG = 60;
 const ESCENA_FALLBACK = 'ciudad';
@@ -887,13 +938,13 @@ function showScreen(id){ document.querySelectorAll('.screen').forEach(s=>s.class
 
 function loadJSON(key, fallback){
   try{
-    const raw = localStorage.getItem(key);
+    const raw = almacenLeer(key);
     return raw ? JSON.parse(raw) : JSON.parse(JSON.stringify(fallback));
   }catch(err){
     return JSON.parse(JSON.stringify(fallback));
   }
 }
-function saveJSON(key, val){ try{ localStorage.setItem(key, JSON.stringify(val)); return true; }catch(err){ return false; } }
+function saveJSON(key, val){ try{ return almacenEscribir(key, JSON.stringify(val)); }catch(err){ return false; } }
 function hasSavedGame(){
   if(isValidSave(personajeState)) return true;
   const slot = loadJSON(STORAGE_KEYS.save, null);
@@ -903,7 +954,7 @@ function narratorView(){ return (N && personajeState?.estadoNarrador) ? N.vista(
 function currentTimeString(){
   const v = narratorView();
   if(!v) return '';
-  return `${v.hora} · ${v.estacion} · año ${v.anio} A.A.`;
+  return N.textoReloj(v); // F7: «día N · hora · estación · año …» (una sola función de formato, en narrador/reloj.js)
 }
 function titleCase(s=''){ return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
 
@@ -933,7 +984,74 @@ function loadManual(){
   setSaveStatus('cargado','loaded');
   return true;
 }
-function deleteManual(){ localStorage.removeItem(STORAGE_KEYS.save); localStorage.removeItem(STORAGE_KEYS.character); personajeState = null; updateSaveMenu(); setSaveStatus('sin guardado',''); }
+function deleteManual(){ almacenBorrar(STORAGE_KEYS.save); almacenBorrar(STORAGE_KEYS.character); personajeState = null; updateSaveMenu(); setSaveStatus('sin guardado',''); }
+// H5: copia de la partida en un archivo (js/partida-archivo.js arma y valida; acá solo el Blob, el input y las claves).
+let importPendiente = null;
+const MENSAJES_IMPORTAR = {
+  vacio: 'El archivo está vacío.',
+  grande: 'El archivo es demasiado grande para ser una partida.',
+  no_json: 'Ese archivo no es una partida de Avaloria (no se pudo leer).',
+  formato: 'Ese archivo no es una partida de Avaloria.',
+  version: 'Esa partida es de otra versión del juego y no se puede abrir.',
+  estado_invalido: 'La partida del archivo está dañada o no se puede abrir.'
+};
+function setPartidaMsg(texto, esError){
+  const el = qs('partida-msg'); if(!el) return;
+  el.textContent = texto;
+  el.style.color = esError ? 'var(--warn)' : '';
+}
+function exportarPartida(){
+  if(!N?.partida){ setPartidaMsg('El Narrador todavía no está listo.', true); return; }
+  if(!isValidSave(personajeState)){ setPartidaMsg('No hay una partida en curso para exportar.', true); return; }
+  try{
+    const texto = N.partida.armar({ personaje:personajeState, mundo:worldChronicle, ranura:loadJSON(STORAGE_KEYS.save, null), saveVersion:SAVE_VERSION });
+    const url = URL.createObjectURL(new Blob([texto], { type:'application/json' }));
+    const a = document.createElement('a');
+    a.href = url; a.download = N.partida.nombreDeArchivo();
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=> URL.revokeObjectURL(url), 4000);
+    try{ navigator.storage?.persist?.(); }catch(_e){} // pide que el navegador no borre los datos del sitio (solo al exportar)
+    setPartidaMsg('Partida exportada. Guardá el archivo en un lugar seguro.');
+  }catch(err){
+    console.error('exportar', err);
+    setPartidaMsg('No se pudo exportar la partida.', true);
+  }
+}
+async function elegirArchivoPartida(file){
+  if(!file) return;
+  let texto = '';
+  try{ texto = await file.text(); }catch(_e){ setPartidaMsg('No se pudo leer el archivo.', true); return; }
+  const r = N?.partida ? N.partida.leer(texto, { saveVersion:SAVE_VERSION }) : { ok:false, motivo:'estado_invalido' };
+  if(!r.ok){ setPartidaMsg(MENSAJES_IMPORTAR[r.motivo] || MENSAJES_IMPORTAR.estado_invalido, true); return; }
+  importPendiente = r.partida;
+  setPartidaMsg('');
+  openModal('import-save-modal');
+}
+function confirmarImportarPartida(){
+  const p = importPendiente; importPendiente = null;
+  closeModal('import-save-modal', true);
+  if(!p) return;
+  const claves = [STORAGE_KEYS.character, STORAGE_KEYS.world, STORAGE_KEYS.save];
+  const antes = claves.map(k => almacenLeer(k));
+  const mundo = normalizeWorld(p.mundo);
+  const nuevos = [JSON.stringify(p.personaje), JSON.stringify(mundo), p.ranura ? JSON.stringify(p.ranura) : null];
+  const restaurar = ()=> claves.forEach((k,i)=>{ if(antes[i] === null) almacenBorrar(k); else almacenEscribir(k, antes[i]); });
+  const recargar = ()=>{
+    worldChronicle = normalizeWorld(loadJSON(STORAGE_KEYS.world, defaultWorldChronicle()));
+    const pc = loadJSON(STORAGE_KEYS.character, null); personajeState = isValidSave(pc) ? pc : null;
+    updateSaveMenu();
+  };
+  let ok = true;
+  claves.forEach((k,i)=>{ if(nuevos[i] === null) almacenBorrar(k); else if(!almacenEscribir(k, nuevos[i])) ok = false; });
+  ok = ok && claves.every((k,i)=> almacenLeer(k) === nuevos[i]); // relee y compara
+  if(!ok){ restaurar(); recargar(); setPartidaMsg('No se pudo guardar en este navegador. La partida actual quedó como estaba.', true); return; }
+  worldChronicle = mundo; personajeState = p.personaje;
+  if(!restoreNarrator()){ restaurar(); recargar(); setPartidaMsg('La partida del archivo no se pudo abrir. La partida actual quedó como estaba.', true); return; }
+  updateSaveMenu();
+  closeModal('settings-modal', true);
+  setSaveStatus('cargado','loaded');
+  openGame();
+}
 function updateSaveMenu(){
   const slot = loadJSON(STORAGE_KEYS.save, null);
   const has = !!slot && isValidSave(slot.personajeState);
@@ -985,9 +1103,10 @@ function typesetStory(body, text){
 function addTyping(){
   removeTyping();
   const wrap=document.createElement('div'); wrap.id='typing'; wrap.className='typing'; wrap.innerHTML='<span></span><span></span><span></span>';
+  qs('chat').setAttribute('aria-busy','true');
   qs('chat').appendChild(wrap); scrollChat();
 }
-function removeTyping(){ const t=qs('typing'); if(t) t.remove(); }
+function removeTyping(){ const t=qs('typing'); if(t) t.remove(); qs('chat')?.setAttribute('aria-busy','false'); }
 function scrollChat(){ requestAnimationFrame(()=>{ qs('chat').scrollTop = qs('chat').scrollHeight + 200; }); }
 
 function syncAudioUI(){
@@ -998,7 +1117,7 @@ function syncAudioUI(){
   qs('settings-pitem-mute').textContent = label;
 }
 function loadStoredApiKeyIntoUI(){
-  const key = localStorage.getItem(STORAGE_KEYS.apiKey) || '';
+  const key = almacenLeer(STORAGE_KEYS.apiKey) || '';
   qs('api-key-input').value = key;
   qs('settings-api-input').value = key;
 }
@@ -1124,9 +1243,9 @@ function toggleTrait(id){
 function createCharacter(){
   const name = qs('char-name').value.trim();
   const selected = window.__selectedTraits || [];
-  if(!N){ qs('char-error').textContent = 'El Narrador todavía no está listo. Pruebe de nuevo en un momento.'; return false; }
-  if(!name){ qs('char-error').textContent = 'Elija un nombre para su personaje.'; return false; }
-  if(selected.length === 0){ qs('char-error').textContent = 'Elija al menos un rasgo.'; return false; }
+  if(!N){ qs('char-error').textContent = 'El Narrador todavía no está listo. Probá de nuevo en un momento.'; return false; }
+  if(!name){ qs('char-error').textContent = 'Elegí un nombre para tu personaje.'; return false; }
+  if(selected.length === 0){ qs('char-error').textContent = 'Elegí al menos un rasgo.'; return false; }
   qs('char-error').textContent='';
   personajeState = defaultCharacterState(name, selected.slice());
   // SUPUESTO: los rasgos se guardan pero no afectan al narrador (ver LEEME-INTEGRACION.md).
@@ -1139,24 +1258,25 @@ function createCharacter(){
 
 function buildGroqError(errorText, status){
   const raw = String(errorText || '').trim();
+  if(raw === MENSAJE_MODELO_GROQ || raw === MENSAJE_CLAVE_NO_GUARDADA) return raw;
   const lower = raw.toLowerCase();
   const code = Number(status) || 0;
   if(/failed to fetch|networkerror|load failed|network request failed|cors/i.test(raw)){
-    return 'No se pudo conectar. Puede ser un problema de red o un bloqueo CORS del navegador. Pruebe con otro navegador o sirva el archivo desde un host simple.';
+    return 'No se pudo conectar. Puede ser un problema de red o un bloqueo CORS del navegador. Probá con otro navegador o serví el archivo desde un host simple.';
   }
   if(code === 429 || /rate limit|too many requests|quota/i.test(lower)){
-    return 'No se pudo verificar la clave ahora. Pruebe de nuevo en un momento.';
+    return 'No se pudo verificar la clave ahora. Probá de nuevo en un momento.';
   }
   if(code === 400 && /(model_not_found|does not exist|model.*not found|invalid model|unknown model)/i.test(raw)){
-    return 'Hay un problema con la configuración del Narrador (modelo no disponible). Avise para que se revise.';
+    return 'Hay un problema con la configuración del Narrador (modelo no disponible). Avisá para que se revise.';
   }
   if(code === 401 || /unauthorized|invalid api key|authentication/i.test(lower)){
-    return 'La clave es inválida. Revísela y péguela de nuevo.';
+    return 'La clave es inválida. Revisala y pegala de nuevo.';
   }
   if(code >= 500 && code < 600){
-    return 'El servicio del Narrador tuvo un problema de su lado. Pruebe de nuevo en un momento.';
+    return 'El servicio del Narrador tuvo un problema de su lado. Probá de nuevo en un momento.';
   }
-  return 'No se pudo conectar con el Narrador. Revise su conexión o pruebe de nuevo en un momento.';
+  return 'No se pudo conectar con el Narrador. Revisá tu conexión o probá de nuevo en un momento.';
 }
 function createHttpError(status, body){
   const err = new Error(`HTTP ${status}: ${body || 'sin detalle'}`);
@@ -1169,23 +1289,19 @@ function logGroqError(context, err){
   const body = err?.body || err?.message || String(err);
   console.error(`[${context}] ${status} :: ${body}`);
 }
+// H2: la prueba usa el mismo pedido que la narración (window.Narrador.ia.probarClave). Los textos de error son los de buildGroqError.
+const MENSAJE_CLAVE_NO_GUARDADA = 'No se pudo guardar la clave en este navegador.';
+const MENSAJE_MODELO_GROQ = 'Groq ya no ofrece el modelo que usa el juego. No es un problema de tu clave: avisá al autor.';
 async function testApiKey(key){
-  const body = {
-    model: GROQ_MODEL,
-    messages:[{role:'user',content:TEST_PROMPT}],
-    temperature:0,
-    max_tokens:16
-  };
-  const res = await fetch(GROQ_ENDPOINT, {
-    method:'POST',
-    headers:{ 'Content-Type':'application/json', 'Authorization':`Bearer ${key}` },
-    body: JSON.stringify(body)
-  });
-  if(!res.ok){
-    const txt = await res.text();
-    throw createHttpError(res.status, txt);
-  }
-  return res.json();
+  if(!N?.ia?.probarClave) throw new Error('El Narrador todavía no está listo.');
+  const r = await N.ia.probarClave(key);
+  if(r.ok) return r;
+  const modelo = r.motivo === 'modelo';
+  const err = new Error(modelo ? MENSAJE_MODELO_GROQ : `HTTP ${r.estado || 0}`);
+  err.status = r.estado || 0;
+  err.body = modelo ? MENSAJE_MODELO_GROQ : (r.estado ? '' : 'Failed to fetch');
+  err.motivo = r.motivo;
+  throw err;
 }
 
 // ============================================================
@@ -1243,7 +1359,7 @@ function renderQuickActions(){
   const combat = N.enCombate(est);
   const input = qs('input');
   input.disabled = combat;
-  input.placeholder = combat ? 'Elija una opción' : '¿Qué hace?';
+  input.placeholder = combat ? 'Elegí una opción' : '¿Qué hace?';
   const items = personajeState.vivo ? N.botones(est) : [];
   items.forEach(o => {
     if(o.directo){
@@ -1335,7 +1451,7 @@ async function playTurn(entrada, shown){
   }catch(err){
     removeTyping();
     console.error('turno', err);
-    addMessage('narrator', 'Algo se enredó en la crónica. Pruebe de nuevo.', 'narrador');
+    addMessage('narrator', 'Algo se enredó en la crónica. Probá de nuevo.', 'narrador');
   }finally{
     runtime.loading = false;
     updateSceneUI();
@@ -1360,7 +1476,7 @@ function handleDeath(cronica, v){
   worldChronicle.vidasAnteriores.push({ nombre, resumen, muerte: v?.causaMuerte || 'Murió sin testigos.' });
   worldChronicle.vidasAnteriores = worldChronicle.vidasAnteriores.slice(-12);
   persistWorld();
-  localStorage.removeItem(STORAGE_KEYS.character);
+  almacenBorrar(STORAGE_KEYS.character);
   const parts = String(cronica || '').split(/\n{2,}/).filter(Boolean);
   qs('death-summary').innerHTML = (parts.length ? parts : [resumen]).map(p => `<p>${escapeHtml(p)}</p>`).join('');
   setTimeout(() => qs('death-overlay').classList.add('open'), 1400);
@@ -1394,7 +1510,7 @@ function openActions(){
     });
     qs('actions-list').appendChild(b);
   });
-  qs('actions-note').textContent = combat ? 'Durante el combate solo se pueden usar las opciones de la ronda.' : 'Elija, si hace falta, con quién, con qué o hacia dónde, y toque la acción.';
+  qs('actions-note').textContent = combat ? 'Durante el combate solo se pueden usar las opciones de la ronda.' : 'Elegí, si hace falta, con quién, con qué o hacia dónde, y tocá la acción.';
   openModal('actions-modal');
 }
 function openBag(){
@@ -1467,7 +1583,7 @@ async function handleApiConfirm(){
   const error = qs('api-error');
   error.textContent = '';
   if(!key){
-    localStorage.removeItem(STORAGE_KEYS.apiKey);
+    almacenBorrar(STORAGE_KEYS.apiKey);
     loadStoredApiKeyIntoUI();
     leaveApiScreen();
     return;
@@ -1476,7 +1592,8 @@ async function handleApiConfirm(){
   qs('btn-api-confirm').textContent = 'Probando...';
   try{
     await testApiKey(key);
-    localStorage.setItem(STORAGE_KEYS.apiKey, key);
+    if(!almacenEscribir(STORAGE_KEYS.apiKey, key)){ const e = new Error(MENSAJE_CLAVE_NO_GUARDADA); e.body = MENSAJE_CLAVE_NO_GUARDADA; throw e; } // G7: sin almacenamiento no se dice «guardada»
+    try{ N?.ia?.reiniciarGroq?.(); }catch(_e){} // clave nueva: el cortacircuito de Groq vuelve a empezar (H3)
     loadStoredApiKeyIntoUI();
     leaveApiScreen();
   }catch(err){
@@ -1496,7 +1613,7 @@ async function saveApiKeyFromSettings(){
   const error = qs('settings-api-error');
   error.textContent = '';
   if(!key){
-    localStorage.removeItem(STORAGE_KEYS.apiKey);
+    almacenBorrar(STORAGE_KEYS.apiKey);
     loadStoredApiKeyIntoUI();
     error.textContent = 'Clave borrada. El juego sigue funcionando sin ella.';
     syncIaSection();
@@ -1506,7 +1623,8 @@ async function saveApiKeyFromSettings(){
   qs('btn-settings-save-api').textContent = 'Probando...';
   try{
     await testApiKey(key);
-    localStorage.setItem(STORAGE_KEYS.apiKey, key);
+    if(!almacenEscribir(STORAGE_KEYS.apiKey, key)){ const e = new Error(MENSAJE_CLAVE_NO_GUARDADA); e.body = MENSAJE_CLAVE_NO_GUARDADA; throw e; } // G7: sin almacenamiento no se dice «guardada»
+    try{ N?.ia?.reiniciarGroq?.(); }catch(_e){} // clave nueva: el cortacircuito de Groq vuelve a empezar (H3)
     loadStoredApiKeyIntoUI();
     error.textContent = 'Clave guardada.';
   }catch(err){
@@ -1556,17 +1674,23 @@ function openGame(){
 // ============================================================
 // Narrador: carga del módulo ES (js/puente-narrador.js)
 // ============================================================
+function esAparatoIOS(){
+  // iPhone/iPad/iPod, o iPad que se presenta como Mac pero tiene pantalla táctil.
+  return /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1);
+}
 function setBootState(ok, err){
   const box = qs('boot-error');
   ['btn-start','btn-continue'].forEach(id => { qs(id).disabled = !ok; });
   if(ok){ box.classList.add('hidden'); box.textContent = ''; return; }
   box.classList.remove('hidden');
-  // SyntaxError al importar = el navegador no entiende el código del juego (imports de JSON con `with`: Chrome 123+).
+  // SyntaxError al importar = el navegador no entiende el código del juego (mínimo: Chrome/Edge 98+, Safari/iOS 15.4+, Firefox 94+; F3 quitó los imports de JSON con `with`).
   // Si el mensaje habla de JSON, es un dato cortado o corrupto (caché parcial), no el navegador.
   box.textContent = location.protocol === 'file:'
     ? 'El juego no puede abrirse como archivo local. Ábralo desde la dirección web (https) o desde un servidor local.'
     : (err && err.name === 'SyntaxError' && !/JSON/i.test(err.message || ''))
-      ? 'Este navegador es demasiado viejo para el juego (hace falta Chrome 123 o más nuevo). Actualice Chrome e intente de nuevo.'
+      ? (esAparatoIOS()
+        ? 'Este iPhone o iPad es demasiado viejo para el juego: hace falta iOS 15.4 o más nuevo. Cambiar de navegador no ayuda, porque todos usan el motor de Safari.'
+        : 'Este navegador es demasiado viejo para el juego. Hace falta Chrome o Edge 98, Safari 15.4 (iOS 15.4) o Firefox 94, o más nuevos. Actualice el navegador e intente de nuevo.')
       : 'No se pudo cargar el Narrador. Actualice la página; si sigue igual, pruebe con una versión reciente de Chrome.';
   if(err) console.error('narrador', err);
 }
@@ -1603,6 +1727,11 @@ function boot(){
   qs('btn-open-settings').addEventListener('click', ()=> openSettings());
   qs('btn-settings-close').addEventListener('click', ()=> closeModal('settings-modal'));
   qs('btn-settings-save-api').addEventListener('click', saveApiKeyFromSettings);
+  qs('btn-export-save').addEventListener('click', exportarPartida);
+  qs('btn-import-save').addEventListener('click', ()=>{ qs('input-import-save').value = ''; qs('input-import-save').click(); });
+  qs('input-import-save').addEventListener('change', e => elegirArchivoPartida(e.target.files?.[0]));
+  qs('btn-import-save-close').addEventListener('click', ()=>{ importPendiente = null; closeModal('import-save-modal'); });
+  qs('btn-import-save-confirm').addEventListener('click', confirmarImportarPartida);
   qs('btn-back-splash').addEventListener('click', leaveApiScreen);
   qs('btn-api-confirm').addEventListener('click', handleApiConfirm);
   qs('btn-begin-game').addEventListener('click', ()=>{ if(createCharacter()) openGame(); });
@@ -1698,7 +1827,7 @@ function boot(){
   qs('btn-new-life').addEventListener('click', ()=>{
     qs('death-overlay').classList.remove('open');
     personajeState = null;
-    localStorage.removeItem(STORAGE_KEYS.character);
+    almacenBorrar(STORAGE_KEYS.character);
     window.__selectedTraits = [];
     renderTraits();
     qs('char-name').value='';

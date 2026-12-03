@@ -4,7 +4,7 @@
 // Navegador: no puede listar la carpeta; lee manifest.json (tools/generar-manifest.js) y después cada archivo por fetch.
 // SIN VERIFICAR: fetch real en el navegador (probado con fetch simulado).
 
-import aliasBloqueadosJson from '../data/config/alias-bloqueados.json' with { type: 'json' };
+import aliasBloqueadosJson from '../data/config/alias-bloqueados.json.js';
 export const ALIAS_BLOQUEADOS = new Set(aliasBloqueadosJson.bloqueados);
 
 export const CLAVES_CONDICION = Object.freeze({
@@ -31,7 +31,7 @@ export const CLAVES_CONDICION = Object.freeze({
 });
 // Fase 9: placeholders propios de t42 (combate).
 export const PLACEHOLDERS_COMBATE = Object.freeze(['rival', 'arma', 'arma_rival', 'objeto', 'foco', 'salida', 'obstaculo', 'lugar', 'lugar_inicial', 'dias', 'hecho', 'causa', 'npc']);
-export const PLACEHOLDERS_AMPLIADO = Object.freeze(['npc', 'objeto', 'lugar', 'conocimiento', 'nombres', 'eco', 'apodo', 'foco']);
+export const PLACEHOLDERS_AMPLIADO = Object.freeze(['npc', 'objeto', 'lugar', 'conocimiento', 'nombres', 'eco', 'apodo', 'foco', 'opciones']);
 // Únicos que no se cargan hasta que el autor los apruebe (posible choque con la regla "sin magia").
 export const UNICOS_BLOQUEADOS = Object.freeze(['u_niebla_voces']);
 const SUFIJOS = new Set([...CLAVES_CONDICION.f, ...CLAVES_CONDICION.cl]);
@@ -64,7 +64,7 @@ export function fechasDeCalendario(d) {
 function vacio() {
   return {
     tandas: [], guia: null, ambiente: {}, npcsRutina: {}, plantillas: {}, voces: {}, memoria: {}, genericas: {}, rumores: {},
-    remateCiudad: {}, mensajeros: {}, reaccionNpc: {}, rumoresExtra: {}, charla: {}, eventos: {}, cierre: {}, narracion: null, simbolos: {},
+    remateCiudad: {}, mensajeros: {}, reaccionNpc: {}, rumoresExtra: {}, charla: {}, eventos: {}, cierre: {}, narracion: null, simbolos: {}, anclas: {}, lapso: {}, anclaClima: {}, lapsoDescanso: {}, lapsoDespertar: {}, presentacion: {}, cuerpo: { despertar: {}, latido: {} }, voz: { ejemplos: [] },
     conocimientos: {}, temas: {}, unicos: [], reformulacion: {}, viaje: {}, objetos: {}, eco: {}, efectos: [], objetivos: {},
     diario: {}, apodos: null, silencio: { corto: {}, gesto: [] }, estaciones: {}, festividades: {}, focos: null,
   };
@@ -114,6 +114,20 @@ export function fusionarAmpliado(archivos, v3, opciones = {}) {
       for (const [k, l] of Object.entries(d.cierre ?? {})) sumar(a.narracion.cierre, k, l);
     }
     if (!esNarracion) for (const [cat, l] of Object.entries(d.cierre ?? {})) sumar(a.cierre, cat, l);
+    // P1 (t43): anclas de lugar y hora (por escena y franja) y lapso transcurrido.
+    for (const [id, f] of Object.entries(esObj(d.anclas) ? d.anclas : {})) a.anclas[id] = { ...(a.anclas[id] ?? {}), ...f };
+    for (const [k, l] of Object.entries(esObj(d.lapso) ? d.lapso : {})) sumar(a.lapso, k, l);
+    // C4 (t48): ancla coherente con el clima (clima → franja → frases) y lapso propio del descanso.
+    for (const [c, fr] of Object.entries(esObj(d.anclaClima) ? d.anclaClima : {})) for (const [f, l] of Object.entries(esObj(fr) ? fr : {})) { a.anclaClima[c] ??= {}; sumar(a.anclaClima[c], f, l); }
+    for (const [k, l] of Object.entries(esObj(d.lapsoDescanso) ? d.lapsoDescanso : {})) sumar(a.lapsoDescanso, k, l);
+    // D5 (t49): lapso propio del despertar tras un desmayo.
+    for (const [k, l] of Object.entries(esObj(d.lapsoDespertar) ? d.lapsoDespertar : {})) sumar(a.lapsoDespertar, k, l);
+    // P3 (t45): dolor por zona herida (despertar y latido).
+    for (const tipo of ['despertar', 'latido']) for (const [z, l] of Object.entries(esObj(d.cuerpo?.[tipo]) ? d.cuerpo[tipo] : {})) sumar(a.cuerpo[tipo], z, l);
+    // P5 (t47): ejemplos de voz para la IA local estilista.
+    if (Array.isArray(d.voz?.ejemplos)) a.voz.ejemplos.push(...d.voz.ejemplos.filter((x) => typeof x === 'string' && x.trim()));
+    // P2 (t44): descriptor de cada NPC para su primera mención.
+    for (const [id, t] of Object.entries(esObj(d.presentacion) ? d.presentacion : {})) if (typeof t === 'string') a.presentacion[id] = t;
     for (const [k, l] of Object.entries(d.simbolos ?? {})) sumar(a.simbolos, k, l);
     for (const [n, l] of Object.entries(d.conocimientos ?? {})) {
       for (const c of l) {

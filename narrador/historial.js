@@ -4,6 +4,7 @@
 // El historial se activa solo dentro de funciones síncronas (conHistorial), así no se mezcla entre partidas.
 
 import { coherente } from './coherencia.js';
+import { cieloOk } from './cielo.js';
 
 export const VENTANA_LINEAS = 30;
 let activo = null;
@@ -21,12 +22,21 @@ export function conHistorial(lineas, fn, hechosCoh = null) {
 const repetida = (t) => typeof t === 'string' && t.length >= 20 && activo.some((l) => l.includes(t));
 const ultimoUso = (t) => { if (typeof t !== 'string' || t.length < 20) return -1; for (let i = activo.length - 1; i >= 0; i--) if (activo[i].includes(t)) return i; return -1; };
 
+/** D1/D2: quita las candidatas cuyo cielo contradice el clima o la hora del turno (sin historial activo, no toca nada). */
+export function soloCieloOk(candidatas, textoDe = (c) => (typeof c === 'string' ? c : c?.t ?? c?.texto)) {
+  if (!activo || !coh || !(coh.clima || coh.hora) || !Array.isArray(candidatas)) return candidatas;
+  return candidatas.filter((c) => cieloOk(textoDe(c), coh));
+}
+
 /**
  * Excluye las candidatas que ya salieron mientras quede otra; si todas salieron, deja la más antigua.
  * Sin historial activo devuelve la lista igual (comportamiento anterior).
  */
 export function sinRepetir(candidatas, textoDe = (c) => (typeof c === 'string' ? c : c?.t ?? c?.texto)) {
-  if (!activo || !Array.isArray(candidatas) || candidatas.length < 2) return candidatas;
+  if (!activo || !Array.isArray(candidatas)) return candidatas;
+  // D1/D2: el cielo respeta el clima y la hora. Si el filtro vacía la lista, no sale ninguna (se omite la línea).
+  candidatas = soloCieloOk(candidatas, textoDe);
+  if (candidatas.length < 2) return candidatas;
   // Coherencia (B): fuera las candidatas que contradicen la escena, si queda alguna.
   if (coh) { const ok = candidatas.filter((c) => coherente(textoDe(c), coh)); if (ok.length && ok.length < candidatas.length) candidatas = ok; }
   const libres = candidatas.filter((c) => !repetida(textoDe(c)));
@@ -40,6 +50,7 @@ export function sinRepetir(candidatas, textoDe = (c) => (typeof c === 'string' ?
 export function elegirLinea(lista, rng, textoDe) {
   if (!Array.isArray(lista) || !lista.length) return null;
   const pool = sinRepetir(lista, textoDe);
+  if (!pool.length) return null;
   return pool[Math.min(pool.length - 1, Math.floor(rng() * pool.length))];
 }
 

@@ -2,6 +2,7 @@
 // localStorage `ampliado=0` → v3 puro. Nunca rompe la página: ante un error, v3 puro y un aviso.
 // SIN VERIFICAR: fetch y localStorage reales del navegador (probado con dobles en ampliado.test.js).
 import { cargarAmpliadoFetch, OPCIONES_AMPLIADO_PRODUCCION } from '../contenidoAmpliado.js';
+import { almacenSeguro } from '../almacen.js';
 
 /** ¿Está activo el ampliado? Apagado solo con ?ampliado=0 o localStorage ampliado=0. */
 export function ampliadoActivo(busqueda = '', almacen = null) {
@@ -17,7 +18,7 @@ export function ampliadoActivo(busqueda = '', almacen = null) {
 /**
  * Carga el ampliado para la página. @returns {Promise<{ ampliado: object|null, avisos: object[] }>}
  */
-export async function cargarAmpliadoPagina({ v3, busqueda = globalThis.location?.search ?? '', almacen = globalThis.localStorage ?? null, fetch: f = globalThis.fetch, base = new URL('../../data/contenido/ampliado/', import.meta.url) } = {}) {
+export async function cargarAmpliadoPagina({ v3, busqueda = globalThis.location?.search ?? '', almacen = almacenSeguro('localStorage'), fetch: f = globalThis.fetch, base = new URL('../../data/contenido/ampliado/', import.meta.url) } = {}) {
   if (!ampliadoActivo(busqueda, almacen)) return { ampliado: null, avisos: [] };
   return cargarAmpliadoFetch({ base, fetch: f, v3, ...OPCIONES_AMPLIADO_PRODUCCION });
 }

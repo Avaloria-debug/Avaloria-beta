@@ -9,6 +9,7 @@
 // SIN VERIFICAR: la carga del contenido por `fetch` en el navegador.
 import { exigirContenidoValido } from './contenido.js';
 import { estadoInicial, VERSION_ESTADO } from './estado.js';
+import { limpiarEntrada } from './entrada.js';
 import { crearRng, semillaAEntero, semillaAlAzar } from './azar.js';
 import { ejecutarTurno, npcsPresentes, TIPOS_TURNO, RESULTADOS_CONSULTA } from './turno.js';
 import { ranuraHabilitada } from './casos/hitos.js';
@@ -35,6 +36,7 @@ import { posicionesDeNpcs } from './movimientoNpcs.js';
 import { turnoDeCaso } from './casos/narrar.js';
 import { accionesDeIntencion } from './casos/acciones.js';
 import { aplicarAmpliado } from './ampliado.js';
+import { presentarEnTexto } from './presentacion.js';
 import { turnoDeFoco } from './focos.js';
 import { turnoDeCharla } from './charla.js';
 import { turnoDeEconomia, tickEconomia } from './economia/index.js';
@@ -42,6 +44,9 @@ import { tickRobos } from './combate/robos.js';
 import { turnoDeSalud, tickSalud, descansoAcelera } from './combate/salud.js';
 import { turnoDeCombate, encuentroDelTurno, partidaCerrada, pideNuevaPartida, TEXTOS_CRONICA } from './combate/index.js';
 import { hechosCoherencia } from './coherencia.js';
+import { anclaDe } from './ancla.js';
+import { unirCortas } from './ritmo.js';
+import { estilizar, fichaDe, reglasDe } from './iaLocal/estilo.js';
 import { climaEn } from './ambiente.js';
 import { franjaDe } from './seleccion.js';
 
@@ -406,6 +411,18 @@ function fechaActual(ahora) {
   }
 }
 
+/** Largo máximo (en caracteres UTF-16) del texto que el jugador escribe; el `maxlength` de `#input` en index.html lleva el mismo número (lo verifica la prueba G6). */
+export const MAX_ENTRADA = 400;
+
+/** Corta el texto del jugador a `MAX_ENTRADA` sin dejar suelta la mitad de un par sustituto (emoji). */
+export function recortarEntrada(texto) {
+  if (typeof texto !== 'string' || texto.length <= MAX_ENTRADA) return texto;
+  let t = texto.slice(0, MAX_ENTRADA);
+  const u = t.charCodeAt(t.length - 1);
+  if (u >= 0xd800 && u <= 0xdbff) t = t.slice(0, -1);
+  return t;
+}
+
 /**
  * Ejecuta un turno y devuelve lo que la interfaz muestra y guarda.
  * Flujo: comprender (turno.js) -> si reformula, texto de reformulación -> si ejecuta, turno y narración por plantillas
@@ -426,6 +443,10 @@ function fechaActual(ahora) {
  * }>}
  */
 export async function narrar(estado, entrada, opciones = {}) {
+  // G6: único punto de corte del texto del jugador; va antes de cualquier procesamiento y no avisa al jugador.
+  if (entrada?.tipo === 'texto' && typeof entrada.texto === 'string' && entrada.texto.length > MAX_ENTRADA) entrada = { ...entrada, texto: recortarEntrada(entrada.texto) };
+  // H6: justo después del corte y en el mismo punto, una sola limpieza (invisibles, espacios duros, ancho completo).
+  if (entrada?.tipo === 'texto' && typeof entrada.texto === 'string') { const limpio = limpiarEntrada(entrada.texto); if (limpio !== entrada.texto) entrada = { ...entrada, texto: limpio }; }
   // Fase 6 (V7): con ampliado, «miro la puerta y después toco la ventana» son dos turnos seguidos (máx. 3).
   if (esObjeto(opciones?.ampliado) && entrada?.tipo === 'texto' && typeof entrada.texto === 'string' && !opciones.__parte) {
     const partes = separarAcciones(entrada.texto);
@@ -445,9 +466,12 @@ export async function narrar(estado, entrada, opciones = {}) {
   const coh = (est) => {
     if (!esObjeto(opciones?.ampliado) || !est?.jugador) return null;
     const ext = est.ext ?? {};
-    const clima = Number.isInteger(ext.semillaBase) ? climaEn(ext.semillaBase, est.reloj, opciones.ampliado.guia?.umbrales?.clima_cambia_cada_horas) : null;
+    // Primer turno: ext aún no existe; extInicial usará antes.semilla como semillaBase, así que el clima sale igual.
+    const semilla = Number.isInteger(ext.semillaBase) ? ext.semillaBase : Number.isInteger(estado?.ext?.semillaBase) ? estado.ext.semillaBase : Number.isInteger(estado?.semilla) ? estado.semilla | 0 : null;
     const llegada = est !== estado && est.jugador.escenaId !== estado?.jugador?.escenaId;
-    return { ...hechosCoherencia({ estado: est, clima, franja: franjaDe(est.reloj?.hora ?? '08:00') }), llegada };
+    const reloj = est.reloj;
+    const clima = Number.isInteger(semilla) ? climaEn(semilla, reloj, opciones.ampliado.guia?.umbrales?.clima_cambia_cada_horas) : null;
+    return { ...hechosCoherencia({ estado: est, clima, franja: franjaDe(reloj?.hora ?? '08:00'), hora: reloj?.hora ?? null }), llegada };
   };
   const conLineas = (fn, est = estado) => (esObjeto(opciones?.ampliado) ? conHistorial(estado?.ext?.lineas, fn, coh(est)) : fn());
   const groqKey = opciones?.groqKey;
@@ -599,7 +623,7 @@ export async function narrar(estado, entrada, opciones = {}) {
     } else if (turno.tipo === 'foco') {
       texto = turno.texto;
     } else {
-      const narracion = conLineas(() => narrarTurno(turno, { contenido, rng, aperturas: ventana }));
+      const narracion = conLineas(() => narrarTurno(turno, { contenido, rng, aperturas: ventana }), turno.estado ?? estado);
       texto = narracion.texto;
       aperturas = narracion.aperturas;
       if (narracion.respaldo) anotar(ERRORES.NARRACION_DE_RESPALDO, turno.intencionId ?? '');
@@ -643,6 +667,11 @@ export async function narrar(estado, entrada, opciones = {}) {
         if (te.lineas.length) texto = `${texto}\n\n${te.lineas.join(' ')}`;
         // Fase 9 (Y6): salud — cura por tiempo, descanso, menciones y reacciones.
         if (turno.accion?.verbo === 'descansar' && ext?.salud) ext = descansoAcelera(ext);
+        // P1: tras descansar, la luz/ruido/olor de la hora nueva y cuánto pasó.
+        if (turno.accion?.verbo === 'descansar') {
+          const an = anclaDe({ amp: opciones.ampliado, escenaId: turno.estado.jugador.escenaId, hora: turno.estado.reloj.hora, horasPasadas: turno.accion.costoHoras ?? 0, rng, clima: ext?.clima, motivo: 'descanso' });
+          if (an) texto = `${texto}\n\n${an}`;
+        }
         const ts = conHistorial(ext?.lineas, () => tickSalud({ amp: opciones.ampliado, contenido, antes: partida, estado: turno.estado, ext, turno }));
         ext = ts.ext;
         if (ts.lineas.length) texto = `${texto}\n\n${ts.lineas.join(' ')}`;
@@ -656,6 +685,30 @@ export async function narrar(estado, entrada, opciones = {}) {
           ext = en.ext;
           if (en.texto) texto = `${texto}\n\n${en.texto}`;
         }
+        // P5 + C1: en momentos clave (primera llegada, despertar) la IA local, si está lista, redacta SOLO el bloque «lugar» (o el tramo del despertar); el resto del turno queda intacto. Si falla, sale el borrador.
+        {
+          const esc = turno.estado.jugador.escenaId;
+          const llegada = partida.jugador.escenaId !== esc && (ext?.visitas?.[esc] ?? 1) <= 1;
+          const despertar = Boolean(ext?.despertoEn) && ext.despertoEn === `${turno.estado.reloj.dia}:${turno.estado.reloj.hora}`;
+          const tramo = despertar && typeof ext?.despertoTramo === 'string' ? ext.despertoTramo : '';
+          if (ext?.despertoEn || ext?.despertoTramo) ext = { ...ext, despertoEn: null, despertoTramo: null };
+          const delCodigo = !['groq', 'local'].includes(nivelIa?.nivel);
+          if ((llegada || despertar) && delCodigo && opciones?.densidad !== 'breve' && // C2: con «breve» no se estiliza
+             typeof opciones?.iaLocal?.generar === 'function' && opciones.iaLocal.listo?.()) {
+            const candidatos = despertar ? [tramo] : [r?.bloques?.lugar];
+            const borrador = candidatos.flatMap((c) => (c ? [c, mayusculasDeOracion(c)] : [])).find((c) => texto.includes(c));
+            if (borrador) {
+              const estadoFicha = { ...turno.estado, ext };
+              const reglas = reglasDe({ amp: opciones.ampliado, contenido, estado: estadoFicha, borrador });
+              const nuevo = await estilizar({ borrador, ficha: fichaDe({ amp: opciones.ampliado, contenido, estado: estadoFicha, momento: 'clave' }), momento: 'clave', permitidos: reglas.permitidos, reglas, generar: opciones.iaLocal.generar });
+              if (nuevo !== borrador) texto = texto.replace(borrador, () => nuevo);
+            }
+          }
+        }
+        // P4: suaviza el staccato del texto final del turno (solo narración, nunca lo que escribe el jugador).
+        texto = unirCortas(texto);
+        // C3: cada NPC se presenta en su primera mención del turno (fuera de «»), nunca antes.
+        { const pr = presentarEnTexto({ amp: opciones.ampliado, contenido, ext, texto }); texto = pr.texto; ext = pr.ext; }
       } catch (e) {
         anotar(ERRORES.AMPLIADO, e instanceof Error ? e.message : '');
       }

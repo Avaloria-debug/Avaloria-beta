@@ -1828,22 +1828,30 @@
    "Atajás el golpe con {arma}."
   ],
   "agarrar": [
-   "Le agarrás la muñeca.",
-   "Le tomás el brazo y tirás hacia vos.",
+   "Agarrás a {rival} de la muñeca.",
+   "Tomás a {rival} del brazo y tirás hacia vos.",
    "Te le pegás al cuerpo para que no pueda usar {arma_rival}.",
-   "Le agarrás la ropa del pecho."
+   "Agarrás a {rival} de la ropa, a la altura del pecho."
   ],
   "golpear": [
-   "Le pegás en la cara con el puño cerrado.",
+   "Pegás a {rival} en la cara con el puño cerrado.",
    "Le das un rodillazo.",
-   "Le tirás un golpe corto al estómago.",
-   "Le pateás la rodilla.",
-   "Atacás con {arma}."
+   "Tirás un golpe corto al estómago de {rival}.",
+   "Pateás a {rival} en la rodilla.",
+   "Atacás con {arma}.",
+   "Descargás un golpe sobre {rival}.",
+   "Le pegás a {rival} con todas tus fuerzas.",
+   "Descargás un golpe sobre {rival} y ganás un respiro.",
+   "Golpeás al que tenés más cerca, sin mirar."
   ],
   "empujar": [
-   "Lo empujás con todo el cuerpo.",
+   "Empujás a {rival} con todo el cuerpo.",
    "Le das un empujón hacia la pared.",
-   "Lo empujás para ganar distancia."
+   "Empujás a {rival} para ganar distancia.",
+   "Le metés el hombro a {rival} para abrirte paso.",
+   "Empujás a {rival} lejos con ambas manos.",
+   "Te abrís paso a empujones entre {rival}.",
+   "Empujás al que tenés más cerca para abrir un hueco."
   ],
   "retroceder": [
    "Retrocedés despacio, sin darle la espalda.",
@@ -1851,27 +1859,27 @@
    "Retrocedés hacia {salida}."
   ],
   "hablar": [
-   "Le hablás despacio, con las manos a la vista.",
+   "Le hablás despacio a {rival}, con las manos a la vista.",
    "«Tranquilo. Nadie tiene que salir herido.»",
-   "Le preguntás qué quiere, de verdad.",
-   "Le decís que no buscás problemas."
+   "Le preguntás a {rival} qué quiere, de verdad.",
+   "Le decís a {rival} que no buscás problemas."
   ],
   "amenazar": [
-   "Le mostrás {arma} sin levantar la voz.",
-   "Le decís que la guardia está cerca.",
-   "Lo mirás fijo y das un paso hacia él.",
-   "Le advertís que conocés a gente."
+   "Le mostrás {arma} a {rival} sin levantar la voz.",
+   "Le decís a {rival} que van a oírte desde la calle.",
+   "Mirás fijo a {rival} y das un paso hacia adelante.",
+   "Le advertís a {rival} que conocés a gente."
   ],
   "ofrecer": [
-   "Le ofrecés unas monedas para que se vaya.",
-   "Le ofrecés {objeto}.",
-   "Le proponés un trato.",
-   "Le ofrecés comida."
+   "Le ofrecés unas monedas a {rival} para que se vaya.",
+   "Le ofrecés {objeto} a {rival}.",
+   "Le proponés un trato a {rival}.",
+   "Le ofrecés comida a {rival}."
   ],
   "entregar": [
-   "Le tirás la bolsa y levantás las manos.",
+   "Le tirás la bolsa a {rival} y levantás las manos.",
    "Le das lo que pide.",
-   "Le entregás {objeto} sin discutir."
+   "Le entregás {objeto} a {rival} sin discutir."
   ],
   "huir": [
    "Corrés hacia {salida}.",
@@ -1881,7 +1889,7 @@
   ],
   "entorno": [
    "Volcás {foco} entre los dos.",
-   "Le tirás {foco} a la cara.",
+   "Te ponés detrás de {foco} para cubrirte de {rival}.",
    "Te metés detrás de {foco}.",
    "Usás {foco} para ganar un segundo."
   ],
@@ -1901,9 +1909,9 @@
    "Dejás caer {arma}."
   ],
   "dejar_ir": [
-   "Lo dejás ir.",
+   "Dejás ir a {rival}.",
    "Bajás {arma} y le señalás la salida.",
-   "Le decís que se vaya."
+   "Le decís a {rival} que se vaya."
   ],
   "rematar": [
    "Terminás con esto.",
@@ -1918,19 +1926,38 @@
   "intimidar_animal": [
    "Abrís los brazos y gritás para parecer más grande.",
    "Golpeás el suelo con un palo.",
-   "Le tirás una piedra cerca, sin pegarle."
+   "Tirás una piedra cerca de {rival}, sin pegarle."
   ],
   "lanzar_comida": [
-   "Le tirás comida lejos de vos.",
+   "Le tirás comida a {rival}, lejos de vos.",
    "Dejás caer lo que tenías de comer y retrocedés."
   ]
+ },
+ "condiciones": {
+  "agarrar.0": "persona",
+  "agarrar.1": "persona",
+  "agarrar.2": "persona",
+  "agarrar.3": "persona",
+  "golpear.0": "persona",
+  "golpear.1": "persona",
+  "golpear.2": "persona",
+  "golpear.3": "persona",
+  "esquivar.4": "persona",
+  "golpear.5": "animal",
+  "golpear.6": "animal",
+  "golpear.7": "grupo",
+  "golpear.8": "grupo",
+  "empujar.3": "animal",
+  "empujar.4": "animal",
+  "empujar.5": "grupo",
+  "empujar.6": "grupo"
  },
  "resolucion": {
   "jugador_acierta": [
    "El golpe entra. {rival} trastabilla.",
    "Le das de lleno. Se le escapa el aire.",
    "Sentís el impacto en los nudillos. {rival} se dobla.",
-   "Lo alcanzás. No fue limpio, pero sirvió."
+   "Alcanzás a {rival}. No fue limpio, pero sirvió."
   ],
   "jugador_falla": [
    "Golpeás el aire.",
@@ -1940,7 +1967,7 @@
   ],
   "jugador_evita": [
    "Por un pelo. Sentís el aire del golpe en la cara.",
-   "Lo esquivás, pero te tiembla todo.",
+   "Esquivás a {rival}, pero te tiembla todo.",
    "Te salvás de milagro.",
    "El golpe pasa de largo."
   ],
@@ -1976,15 +2003,39 @@
   "jugador": {
    "magullado": [
     "Te duele todo, pero podés moverte.",
-    "Tenés un golpe en la cara que late."
+    "Tenés un golpe en la cara que late.",
+    "Los golpes empiezan a doler recién ahora.",
+    "Te duelen las costillas, pero seguís en pie.",
+    "Tenés el cuerpo cargado de moretones y mal humor.",
+    "Un hombro te protesta cada vez que lo movés.",
+    "Te zumba la cabeza, aunque nada parece roto.",
+    "Te arde la piel donde cayeron los golpes.",
+    "Movés los brazos con cuidado: todo duele, pero responde.",
+    "Un dolor sordo te acompaña, nada más."
    ],
    "herido": [
     "Sangrás. La herida arde con cada movimiento.",
-    "Te cuesta respirar; algo no está bien."
+    "Te cuesta respirar; algo no está bien.",
+    "La herida late al ritmo del corazón.",
+    "Algo tibio te corre por la piel y no querés mirar.",
+    "Apretás los dientes: cada movimiento tira de la herida.",
+    "Te falta el aire y el costado te pincha.",
+    "El dolor es filoso y no se va.",
+    "Sentís la ropa pegada donde sangrás.",
+    "Cada vez que girás, la herida protesta.",
+    "Respirás a medias para no despertar el dolor."
    ],
    "grave": [
     "La vista se te nubla. Las piernas no responden bien.",
-    "Ya casi no sentís las manos."
+    "Ya casi no sentís las manos.",
+    "Cada respiración te cuesta; el suelo se mece apenas.",
+    "Un zumbido te llena la cabeza y el mundo se achica.",
+    "Te sostenés de pie por pura terquedad.",
+    "El dolor ya no se separa en partes: es todo uno.",
+    "Las rodillas te tiemblan y el aire sabe a hierro.",
+    "Los sonidos llegan lejos, como desde el fondo de un pozo.",
+    "Tenés frío y calor a la vez, y ninguno es bueno.",
+    "Cada paso se siente prestado."
    ]
   },
   "rival": {
@@ -2018,8 +2069,8 @@
    "Lo último que ves es el cielo dando vueltas."
   ],
   "despertar": [
-   "Te despertás en {lugar}, con la cabeza partida y los bolsillos vacíos.",
-   "Abrís los ojos. No sabés cuánto tiempo pasó. Te duele todo.",
+   "Te despertás en {lugar}, con la boca seca y el mundo todavía torcido.",
+   "Abrís los ojos. No sabés cuánto tiempo pasó.",
    "Alguien te sacude. «¿Estás vivo?» Estás en {lugar}."
   ],
   "victoria": [
