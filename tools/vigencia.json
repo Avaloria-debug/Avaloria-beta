@@ -1,0 +1,8 @@
+{
+  "groq": {
+    "modelo": "openai/gpt-oss-120b",
+    "verificadoEl": "2026-11-29",
+    "fuente": "https://console.groq.com/docs/deprecations",
+    "reserva": "openai/gpt-oss-20b"
+  }
+}

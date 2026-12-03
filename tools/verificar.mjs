@@ -1,5 +1,5 @@
 // Verificación sin dependencias. Uso (desde la raíz del repo):  node tools/verificar.mjs
-// 1) archivos presentes  2) imports resolubles  3) humo en Node (crearPartida y narrar)  4) contenido ampliado  5) build y precache.
+// 1) archivos presentes  2) imports resolubles  3) humo en Node (crearPartida y narrar)  4) contenido ampliado  5) build y precache  6) compatibilidad con el navegador mínimo  7) almacenamiento del navegador  8) entorno hostil.
 // No prueba el navegador: eso se hace a mano o con Chromium (ver LEEME-INTEGRACION.md).
 import fs from 'node:fs';
 import os from 'node:os';
@@ -37,6 +37,23 @@ const html = fs.readFileSync(ruta('index.html'), 'utf8');
 (!/fonts\.(googleapis|gstatic)\.com/.test(html) ? ok : mal)('index.html: sin Google Fonts (las fuentes son locales)');
 (!/user-scalable\s*=\s*(no|0)|maximum-scale\s*=\s*1(\.0)?\b/.test(html) ? ok : mal)('index.html: el viewport permite zoom');
 (/id="api-key-input" type="password"/.test(html) && /id="settings-api-input" type="password"/.test(html) ? ok : mal)('index.html: las claves de Groq van en type="password"');
+
+// ---- 1b) módulos JSON generados (sin `with { type: 'json' }`) ----
+console.log('1b) Módulos JSON generados');
+{
+  const { generar } = await import(pathToFileURL(ruta('tools/generar-modulos-json.mjs')).href);
+  const g = generar({ raiz: RAIZ, verificar: true });
+  if (g.problemas.length) for (const p of g.problemas) mal(`${p} (corré: node tools/generar-modulos-json.mjs)`);
+  else ok(`${g.modulos.length} módulos .json.js al día`);
+  for (const f of ['narrador', 'js', 'core']) {
+    const rec = (d) => fs.readdirSync(d, { withFileTypes: true }).forEach((e) => {
+      const p = path.join(d, e.name);
+      if (e.isDirectory()) return rec(p);
+      if (e.name.endsWith('.js') && /with\s*\{\s*type\s*:/.test(fs.readFileSync(p, 'utf8'))) mal(`import con \`with { type\` en ${path.relative(RAIZ, p)} (usar el módulo .json.js)`);
+    });
+    rec(ruta(f));
+  }
+}
 
 // ---- 2) imports resolubles (estáticos y dinámicos, con rutas relativas) ----
 console.log('2) Imports resolubles');
@@ -127,7 +144,7 @@ const recorrer = (d) => fs.readdirSync(d, { withFileTypes: true }).forEach((e) =
   const p = path.join(d, e.name);
   if (e.isDirectory()) return recorrer(p);
   if (!e.name.endsWith('.js')) return;
-  for (const m of fs.readFileSync(p, 'utf8').matchAll(/from\s+['"][^'"]*data\/contenido\/ampliado\/([^'"]+\.json)['"]/g)) estaticos.set(m[1], [...(estaticos.get(m[1]) ?? []), path.relative(RAIZ, p)]);
+  for (const m of fs.readFileSync(p, 'utf8').matchAll(/from\s+['"][^'"]*data\/contenido\/ampliado\/([^'"]+\.json)(?:\.js)?['"]/g)) estaticos.set(m[1], [...(estaticos.get(m[1]) ?? []), path.relative(RAIZ, p)]);
 });
 recorrer(ruta('narrador'));
 for (const [nombre, usos] of estaticos) {
@@ -166,6 +183,38 @@ try {
   ok(`peso del precache: ${kb} KB`);
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });
+}
+
+// ---- 6) compatibilidad con el navegador mínimo (tools/navegador-minimo.json; lo calcula tools/compat-navegador.mjs) ----
+console.log('6) Compatibilidad con navegadores');
+try {
+  const { auditar } = await import(pathToFileURL(ruta('tools/compat-navegador.mjs')).href);
+  const r = await auditar(RAIZ);
+  for (const h of r.hallazgos) mal(`${h.regla}: ${h.detalle}`);
+  for (const p of r.problemas) mal(p);
+  if (r.hallazgos.length === 0 && r.problemas.length === 0) ok(`el código no exige más que el navegador mínimo declarado${Object.keys(r.conocidos).length ? ` (deudas conocidas: ${Object.entries(r.conocidos).map(([k, n]) => `${k} ${n}`).join(', ')})` : ''}`);
+} catch (e) {
+  mal(`el auditor de compatibilidad no corrió (¿falta \`npm ci\`?): ${e.message}`);
+}
+
+// ---- 7) almacenamiento del navegador: solo por las funciones del bloque <almacen> (tools/regla-almacen.mjs, R5) ----
+console.log('7) Almacenamiento del navegador');
+{
+  const { hallazgosAlmacen } = await import(pathToFileURL(ruta('tools/regla-almacen.mjs')).href);
+  const hs = await hallazgosAlmacen(RAIZ);
+  for (const h of hs) mal(`${h.archivo}:${h.linea} accede a localStorage sin pasar por almacenLeer/almacenEscribir/almacenBorrar: ${h.texto}`);
+  if (hs.length === 0) ok('ningún acceso directo a localStorage fuera del bloque <almacen>');
+}
+
+// ---- 8) entorno hostil: el puente real con 14 fallas del navegador (tools/entorno-hostil.mjs, H1) ----
+console.log('8) Entorno hostil');
+{
+  const { spawnSync } = await import('node:child_process');
+  const r = spawnSync('node', [ruta('tools/entorno-hostil.mjs')], { cwd: RAIZ, encoding: 'utf8', timeout: 120000 });
+  const lineas = (r.stdout ?? '').split('\n').filter(Boolean);
+  for (const l of lineas.filter((x) => /^MAL /.test(x))) mal(`entorno hostil: ${l.slice(4)}`);
+  if (r.status === 0) ok(`${lineas.filter((x) => /^ok /.test(x)).length} escenarios del navegador roto pasan`);
+  else if (!lineas.some((x) => /^MAL /.test(x))) mal(`entorno hostil no corrió: ${(r.stderr ?? '').slice(0, 120)}`);
 }
 
 console.log(fallos === 0 ? '\nTodo en orden.' : `\n${fallos} problema(s).`);
