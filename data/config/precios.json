@@ -52,7 +52,10 @@
   "copia_documento": [
    50,
    150
-  ]
+  ],
+  "barra_hierro": 80,
+  "barra_acero": 200,
+  "madera_mango": 15
  },
  "jornal": {
   "mulas_brenn": [

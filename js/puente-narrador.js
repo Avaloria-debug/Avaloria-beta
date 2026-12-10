@@ -15,7 +15,8 @@ import { estadoDeBoton, textoDeAviso, textoDeProgreso, CLAVE_FLAG, leerFlag } fr
 import { textoDiario, diarioGuardado } from '../narrador/diario.js';
 import { estacionDe } from '../narrador/calendario.js';
 import { textoReloj } from '../narrador/reloj.js';
-import { totalBronce, formatoMonto } from '../narrador/economia/monedas.js';
+import { totalBronce, formatoMonto, conTotal } from '../narrador/economia/monedas.js';
+import { npcsPresentes } from '../narrador/turno.js';
 import { crearRng } from '../narrador/azar.js';
 import { VERSION } from '../narrador/version.js';
 import { probarClaveGroq } from '../narrador/ia.js';
@@ -190,12 +191,24 @@ export function vista(estado) {
 
 export function mochila(estado) {
   const cuenta = new Map();
-  for (const i of lista(estado.inventario)) cuenta.set(i.objetoId, (cuenta.get(i.objetoId) ?? 0) + 1);
+  const forjados = [];
+  for (const i of lista(estado.inventario)) {
+    // Lo forjado en el taller se muestra aparte, con su calidad y rasgos (js/herreria).
+    if (i.herreria) { forjados.push({ id: i.objetoId, nombre: i.herreria.nombre ?? porId(contenido.objetos, i.objetoId)?.nombre ?? i.objetoId, cantidad: 1, calidad: i.herreria.calidad, rango: i.herreria.rango, rasgos: lista(i.herreria.rasgos) }); continue; }
+    cuenta.set(i.objetoId, (cuenta.get(i.objetoId) ?? 0) + 1);
+  }
   return {
     monedas: formatoMonto(totalBronce(estado.jugador)),
-    objetos: [...cuenta].map(([id, n]) => ({ id, nombre: porId(contenido.objetos, id)?.nombre ?? id, cantidad: n })),
+    objetos: [...[...cuenta].map(([id, n]) => ({ id, nombre: porId(contenido.objetos, id)?.nombre ?? id, cantidad: n })), ...forjados],
   };
 }
+
+// Herrería: lo que el taller necesita del mundo (NPC presentes, dinero y usos de cada objeto).
+export const mundo = {
+  presentes: (estado) => npcsPresentes(estado, contenido),
+  dinero: { total: totalBronce, conTotal, formato: formatoMonto },
+  usosDe: (objetoId) => porId(contenido.objetos, objetoId)?.usos ?? null,
+};
 
 export function diario(estado) {
   const rng = crearRng(Number.isInteger(estado.semilla) ? estado.semilla : 0);
@@ -226,6 +239,6 @@ export const noEntendidas = {
 
 window.Narrador = {
   VERSION, nueva, cargar, partida, turno, entradaDeBoton, vista, textoReloj, mochila, diario, botones, acciones, enCombate,
-  densidadGuardada, guardarDensidad, ia, registros: registrosDeTurnos, noEntendidas, CLAVES, contenido,
+  densidadGuardada, guardarDensidad, ia, registros: registrosDeTurnos, noEntendidas, CLAVES, contenido, mundo,
 };
 export default window.Narrador;

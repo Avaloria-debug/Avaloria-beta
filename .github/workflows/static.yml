@@ -37,6 +37,8 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Módulos JSON al día
         run: node tools/generar-modulos-json.mjs --verificar
+      - name: Probar la herrería
+        run: node tools/probar-herreria.mjs
       - name: Verificar el repo
         run: node tools/verificar.mjs
       - name: Verificar el runbook de narración (P1–C7, D3–E8)

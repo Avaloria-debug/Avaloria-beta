@@ -4,7 +4,7 @@
 export const CONTEOS = Object.freeze({
   escenas: 12,
   npcs: 12,
-  objetos: 40,
+  objetos: 43, // 40 del narrador + 3 materiales de la herrería (js/herreria)
   eventos: 70,
   intenciones: 24,
   plantillas: 26,
@@ -60,7 +60,7 @@ export const VERBO_A_INTENCION = Object.freeze({
 // vocabulario-v1.md, secciones 7 a 12.
 export const ESTADOS_ESCENA = Object.freeze(['tranquilo', 'social', 'sigilo', 'tenso', 'peligroso', 'combate']);
 export const CATEGORIAS_ESCENA = Object.freeze(['ciudad', 'mercado', 'conocimiento', 'camino', 'bosque', 'frontera']);
-export const TIPOS_OBJETO = Object.freeze(['arma', 'herramienta', 'consumible', 'narrativo']);
+export const TIPOS_OBJETO = Object.freeze(['arma', 'herramienta', 'consumible', 'narrativo', 'material']);
 export const CATEGORIAS_EVENTO = Object.freeze([...ESTADOS_ESCENA, 'neutro']);
 export const TIPOS_FIN = Object.freeze(['tiempo', 'hora', 'accion']);
 export const TIPOS_DISPARO = Object.freeze(['azar', 'hora', 'accion']);

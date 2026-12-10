@@ -28,6 +28,10 @@ export const PRODUCTOS = Object.freeze({
   peaje: { palabras: ['peaje', 'paso'], vendedores: ['dario_guardia'], nombre: 'el peaje' },
   copia_documento: { palabras: ['copia', 'copias', 'documento'], vendedores: ['maren_archivista'], nombre: 'una copia' },
   rumor: { palabras: ['rumor', 'rumores', 'chisme'], vendedores: null, nombre: 'un rumor' },
+  // Herrería (js/herreria): materiales en el inventario real. Precios y vendedores propuestos, pendientes de canon.
+  barra_hierro: { palabras: ['barra de hierro', 'barras de hierro', 'hierro'], objetoId: 'objeto_barra_hierro', vendedores: ['ivor_cambista', 'brenn_arriero'], nombre: 'una barra de hierro', categoria: 'material' },
+  barra_acero: { palabras: ['barra de acero', 'barras de acero', 'acero'], objetoId: 'objeto_barra_acero', vendedores: ['ivor_cambista', 'brenn_arriero'], nombre: 'una barra de acero', categoria: 'material' },
+  madera_mango: { palabras: ['madera para mangos', 'madera para mango', 'mango de madera', 'madera'], objetoId: 'objeto_madera_mango', vendedores: ['brenn_arriero', 'ivor_cambista'], nombre: 'madera para mangos', categoria: 'material' },
 });
 const ORDEN_PRODUCTOS = Object.entries(PRODUCTOS).flatMap(([clave, p]) => p.palabras.map((w) => [w, clave])).sort((a, b) => b[0].length - a[0].length);
 

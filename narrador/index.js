@@ -200,7 +200,7 @@ function conValoresPorDefecto(e) {
       turnosRestantes: Number.isInteger(a.turnosRestantes) ? a.turnosRestantes : null,
       horaFin: esObjeto(a.horaFin) && Number.isInteger(a.horaFin.dia) && esHora(a.horaFin.hora) ? { dia: a.horaFin.dia, hora: a.horaFin.hora } : null,
     })),
-    inventario: e.inventario.map((i) => ({ objetoId: i.objetoId, usosRestantes: Number.isInteger(i.usosRestantes) ? i.usosRestantes : null })),
+    inventario: e.inventario.map((i) => ({ objetoId: i.objetoId, usosRestantes: Number.isInteger(i.usosRestantes) ? i.usosRestantes : null, ...(esObjeto(i.herreria) ? { herreria: structuredClone(i.herreria) } : {}) })), // herreria: calidad y rasgos de lo forjado (js/herreria)
     marcas: [...e.marcas],
     reformulacionPendiente: e.reformulacionPendiente === true,
     destinoPendiente: destinoPendienteValido(e.destinoPendiente),

@@ -113,5 +113,12 @@ Método, no cifras: cada problema de la auditoría del 29/11/2026 tiene una prue
 - Groq real (modelo dado de baja, modelo de reserva, 429, prueba de clave), la descarga del archivo de partida en Safari/iOS y Chrome Android, y el selector de archivos al importar.
 - G9 (pruebas con navegador real en el CI): `G9: sí` (02/12/2026). `tools/probar-navegador.mjs` (Chromium, Firefox y WebKit a 412×915 táctil) y el trabajo `navegador` de `static.yml` existen; **primera ejecución pendiente en GitHub**: en el entorno de trabajo no se pudieron descargar los navegadores, así que el script solo pasó `node --check`, ESLint y una prueba del servidor con subruta. No bloquea la publicación. Pruebas manuales hechas: ninguna en esta etapa.
 
+## Herrería (`js/herreria/`)
+- Taller fuera del mapa: botón **Taller** en la fila de herramientas (no en combate). `motor.js` = reglas puras y deterministas (sin IA ni azar); `taller.js` = menú y pantalla de trabajo en canvas 2D pixelado (mouse, toque con guía desplazada, teclas F/G/espacio).
+- Datos configurables en `data/herreria/herreria.json` (materiales, formas base, diseños, variantes, ofertas de NPC, planos). Todo lo marcado `pendiente` es propuesta: no está en el canon.
+- Estado en `estado.ext.herreria` (diseños, variantes, maestrías, trabajos en curso); se guarda tras cada acción. Al salir o recargar la pieza se enfría.
+- Inventario real: materiales `objeto_barra_hierro`, `objeto_barra_acero`, `objeto_madera_mango` (tipo `material`, se compran a Ivor o Brenn); lo forjado entra con `herreria: { calidad, rango, rasgos… }`.
+- Pruebas: `node tools/probar-herreria.mjs` (también en el workflow).
+
 ## Próximo plan
 - `runbook-narracion/runbook-correcciones-6.md` (H1–H11) está hecho (H8, «no por ahora», quedó omitido). Datos y pruebas de concepto en `runbook-narracion/referencia-H/`. Lo que falta decidir está en `runbook-narracion/AAPROBAR.md`: opciones de mortalidad (H10), pasar a código las variantes de `TEXTO_DUDA` y la compra de pan (H9), el paso 2 de H9 (el motor no repite las últimas variantes), guardar la clave aunque no se pueda comprobar (H2) y los textos en voseo (H5, H7).

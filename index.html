@@ -1398,6 +1398,7 @@ function renderToolRow(){
   row.appendChild(makeQuickBtn('Acciones', openActions, 'tool'));
   row.appendChild(makeQuickBtn('Mochila', openBag, 'tool'));
   row.appendChild(makeQuickBtn('Diario', openDiary, 'tool'));
+  if(personajeState?.vivo && personajeState.estadoNarrador && !N.enCombate(personajeState.estadoNarrador)) row.appendChild(makeQuickBtn('Taller', openTaller, 'tool'));
   row.appendChild(makeQuickBtn('Ajustes', () => openSettings(), 'tool'));
 }
 function rebuildChat(){
@@ -1518,9 +1519,35 @@ function openBag(){
   const m = N.mochila(personajeState.estadoNarrador);
   qs('bag-money').textContent = m.monedas;
   qs('bag-items').innerHTML = m.objetos.length
-    ? m.objetos.map(x => `<div class="bag-row"><span>${escapeHtml(x.nombre)}</span><span>×${x.cantidad}</span></div>`).join('')
+    ? m.objetos.map(x => `<div class="bag-row"><span>${escapeHtml(x.nombre)}${x.rango ? ` <small>(${escapeHtml(x.rango)}, ${x.calidad}/100${x.rasgos?.length ? ' · ' + escapeHtml(x.rasgos.join(', ')) : ''})</small>` : ''}</span><span>×${x.cantidad}</span></div>`).join('')
     : '<div class="modal-note">No lleva nada encima.</div>';
   openModal('bag-modal');
+}
+// Herrería: taller fuera del mapa (js/herreria). Se carga la primera vez que se abre.
+let taller = null;
+async function openTaller(){
+  if(!N || runtime.loading || !personajeState?.vivo || !personajeState.estadoNarrador || N.enCombate(personajeState.estadoNarrador)) return;
+  try{
+    if(!taller){
+      const { crearTaller } = await import('./js/herreria/taller.js');
+      taller = crearTaller({
+        contenedor: qs('game').parentElement,
+        obtener: () => personajeState.estadoNarrador,
+        fijar: (e) => { personajeState.estadoNarrador = e; },
+        guardar: () => persistCharacter(),
+        silencio: () => runtime.mute,
+        presentes: (e) => N.mundo.presentes(e),
+        dinero: N.mundo.dinero,
+        usosDe: (id) => N.mundo.usosDe(id),
+        alSalir: () => { updateSceneUI(); renderQuickActions(); },
+      });
+    }
+    closePanels();
+    taller.abrir();
+  }catch(err){
+    console.error('taller', err);
+    addMessage('narrator', 'El taller no se pudo abrir. Probá de nuevo.', 'narrador');
+  }
 }
 function openDiary(){
   if(!N || !personajeState?.estadoNarrador) return;
